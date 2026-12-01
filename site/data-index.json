@@ -1,16 +1,56 @@
 {
   "schemaVersion": 1,
-  "latestVersionId": "tftset18-18.7-r426-m6115a36726",
-  "latestStableVersionId": "tftset18-18.7-r426-m6115a36726",
-  "latestAvailableVersionId": "tftset18-18.7-r426-m6115a36726",
-  "generatedAtUtc": "2026-12-01T18:23:19Z",
-  "sourceCheckedAtUtc": "2026-12-01T18:23:19Z",
-  "latestObservedSourceTimestampUtc": "2026-12-01T18:18:57Z",
+  "latestVersionId": "tftset18-18.7-r426-m74ad32e07e",
+  "latestStableVersionId": "tftset18-18.7-r426-m74ad32e07e",
+  "latestAvailableVersionId": "tftset18-18.7-r426-m74ad32e07e",
+  "generatedAtUtc": "2026-12-01T18:37:35Z",
+  "sourceCheckedAtUtc": "2026-12-01T18:37:35Z",
+  "latestObservedSourceTimestampUtc": "2026-12-01T18:33:51Z",
   "freshnessPolicy": {
     "warningAfterSeconds": 21600,
     "criticalAfterSeconds": 86400
   },
   "versions": [
+    {
+      "id": "tftset18-18.7-r426-m74ad32e07e",
+      "setId": "TFTSet18",
+      "setNumber": 18,
+      "setName": "Enchanted Wilds",
+      "patch": "18.7",
+      "revision": "426",
+      "updateKind": "META_UPDATE",
+      "generatedAtUtc": "2026-12-01T18:34:33Z",
+      "sourceTimestampUtc": "2026-12-01T18:33:51Z",
+      "metaFingerprint": "74ad32e07ee629765a2acf19cc677e12bce4ae1808324b303e9f61ed3893553a",
+      "manifestSha256": "04d737e3a37eeaee70387f16dadc344cb81ad4193ac54bff9e5a40709dfa882a",
+      "sourceQueryHash": "529fbb8127821f46c3ead3b9ddb33bd7876cf89b292bb0fd633b34af2ecafc2a",
+      "readiness": "META_COLLECTING",
+      "releaseState": "STABLE",
+      "validationStatus": "PASS",
+      "sourceAlignment": "VERIFIED",
+      "validatedAtUtc": "2026-12-01T18:37:34Z",
+      "featureReadiness": {
+        "catalog": "READY",
+        "champions": "READY",
+        "traits": "READY",
+        "items": "READY",
+        "augments": "READY",
+        "compositions": "READY",
+        "boards": "READY",
+        "recommendedItems": "READY",
+        "compositionAugments": "PARTIAL"
+      },
+      "levelBoardReadiness": {
+        "lv4": "NOT_PROVIDED",
+        "lv5": "NOT_PROVIDED",
+        "lv6": "NOT_PROVIDED",
+        "lv7": "READY",
+        "lv8": "READY",
+        "lv9": "READY"
+      },
+      "manifestUrl": "bundles/tftset18-18.7-r426-m74ad32e07e/manifest.json",
+      "hidden": false
+    },
     {
       "id": "tftset18-18.7-r426-m6115a36726",
       "setId": "TFTSet18",
@@ -19,8 +59,6 @@
       "patch": "18.7",
       "revision": "426",
       "updateKind": "META_UPDATE",
-      "generatedAtUtc": "2026-12-01T18:19:48Z",
-      "sourceTimestampUtc": "2026-12-01T18:18:57Z",
       "metaFingerprint": "6115a36726dc0249afe4f806e613700e493b49d7058be6b8ffa776a79b25c4fc",
       "manifestSha256": "a7b6d1b5933215cf1c1d5823783b041e6a5928fefd93b035507ebf74387f0b9a",
       "sourceQueryHash": "b176ec4bd70cdb809090370fdf48c230a45d458a325152dac62984d2c3b1d7a7",
@@ -49,7 +87,9 @@
         "lv9": "READY"
       },
       "manifestUrl": "bundles/tftset18-18.7-r426-m6115a36726/manifest.json",
-      "hidden": false
+      "hidden": false,
+      "generatedAtUtc": "2026-12-01T18:19:48Z",
+      "sourceTimestampUtc": "2026-12-01T18:18:57Z"
     },
     {
       "id": "tftset18-18.7-r426-m2de796ca60",
@@ -170,46 +210,6 @@
       "hidden": false,
       "generatedAtUtc": "2026-12-01T17:34:30Z",
       "sourceTimestampUtc": "2026-12-01T17:33:50Z"
-    },
-    {
-      "id": "tftset18-18.7-r426-m297a5d51cc",
-      "setId": "TFTSet18",
-      "setNumber": 18,
-      "setName": "Enchanted Wilds",
-      "patch": "18.7",
-      "revision": "426",
-      "updateKind": "META_UPDATE",
-      "metaFingerprint": "297a5d51cc88d6ad51539293c6d83cda0718199c10c1d74e897933aa6b4408a0",
-      "manifestSha256": "97938422f685add0c0a247b8ec058b1d2538cfa18688d54753a263ec6bd5f71c",
-      "sourceQueryHash": "d6a751473c28510ea43cf3b79e2648ffa5b78dc17b1aad0783a25ec34bdb1ab3",
-      "readiness": "META_COLLECTING",
-      "releaseState": "STABLE",
-      "validationStatus": "PASS",
-      "sourceAlignment": "VERIFIED",
-      "validatedAtUtc": "2026-12-01T17:21:57Z",
-      "featureReadiness": {
-        "catalog": "READY",
-        "champions": "READY",
-        "traits": "READY",
-        "items": "READY",
-        "augments": "READY",
-        "compositions": "READY",
-        "boards": "READY",
-        "recommendedItems": "READY",
-        "compositionAugments": "PARTIAL"
-      },
-      "levelBoardReadiness": {
-        "lv4": "NOT_PROVIDED",
-        "lv5": "NOT_PROVIDED",
-        "lv6": "NOT_PROVIDED",
-        "lv7": "READY",
-        "lv8": "READY",
-        "lv9": "READY"
-      },
-      "manifestUrl": "bundles/tftset18-18.7-r426-m297a5d51cc/manifest.json",
-      "hidden": false,
-      "generatedAtUtc": "2026-12-01T17:19:28Z",
-      "sourceTimestampUtc": "2026-12-01T17:18:46Z"
     }
   ]
 }

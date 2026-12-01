@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-01T09:37:45Z
-- From: tftset18-18.7-r426-mfbe3d00513
+- Generated: 2026-12-01T09:52:10Z
+- From: tftset18-18.7-r426-m3a390ab176
 - To: TFTSet18 / patch 18.7 / revision 426
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -20,7 +20,7 @@
 
 | Rank | Previous | Current | Added | Removed | Changed |
 |---|---:|---:|---:|---:|---:|
-| CHALLENGER | 18 | 18 | 1 | 1 | 8 |
+| CHALLENGER | 18 | 18 | 1 | 1 | 5 |
 | DIAMOND_PLUS | 18 | 18 | 0 | 0 | 18 |
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |

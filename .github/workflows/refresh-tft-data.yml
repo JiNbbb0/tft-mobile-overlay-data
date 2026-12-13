@@ -30,7 +30,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 50
     outputs:
-      changed: ${{ steps.refresh.outputs.changed }}
+      changed: ${{ steps.refresh.outputs.changed == 'true' || steps.activate_catalog_first.outputs.changed == 'true' }}
       publish_required: ${{ steps.reconcile.outputs.publish_required }}
       detected_version: ${{ steps.refresh.outputs.detected_version }}
     steps:
@@ -52,10 +52,22 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path -LiteralPath "build/force-json-contract-repair.flag") {
-            ./tools/refresh-live-data-gated.ps1 -Force
+            ./tools/refresh-live-data-gated.ps1 -Force -StageCatalogFirstFallback
           } else {
-            ./tools/refresh-live-data-gated.ps1
+            ./tools/refresh-live-data-gated.ps1 -StageCatalogFirstFallback
           }
+
+      - name: Transfer validated preview to the Actions checkout
+        id: activate_catalog_first
+        if: success() && steps.refresh.outputs.result == 'CATALOG_FIRST_STAGED'
+        shell: pwsh
+        env:
+          STAGED_SITE: ${{ steps.refresh.outputs.catalog_first_site }}
+          PREVIEW_SET: ${{ steps.refresh.outputs.detected_set }}
+          PREVIEW_REVISION: ${{ steps.refresh.outputs.detected_revision }}
+          PREVIEW_VERSION: ${{ steps.refresh.outputs.detected_version }}
+        run: |
+          ./tools/install-catalog-first-staged.ps1 -StagedSite $env:STAGED_SITE -ExpectedSetId $env:PREVIEW_SET -ExpectedRevision $env:PREVIEW_REVISION -ExpectedVersionId $env:PREVIEW_VERSION
 
       - name: Validate generated cross-source compatibility
         id: compatibility
@@ -68,18 +80,19 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/report-current-compositions.ps1
 
-      - name: Write user-visible data quality status
-        if: success()
-        shell: pwsh
-        run: ./tools/write-data-quality-status.ps1
-
       - name: Validate complete site
         if: success()
         shell: pwsh
-        run: ./tools/validate-site.ps1
+        run: |
+          # Quality belongs to the validated bundle. Do not rewrite its
+          # timestamp on a no-change run; observations are recorded separately.
+          if (-not (Test-Path -LiteralPath 'site/data-quality.json' -PathType Leaf)) {
+            throw 'The validated site is missing its data-quality.json.'
+          }
+          ./tools/validate-site.ps1
 
       - name: Commit validated history only when changed
-        if: success() && steps.refresh.outputs.changed == 'true'
+        if: success() && (steps.refresh.outputs.changed == 'true' || steps.activate_catalog_first.outputs.changed == 'true')
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
@@ -106,6 +119,14 @@ jobs:
             }
             throw "Push failed after 3 bounded attempts; the next scheduled run will retry."
           }
+
+      - name: Verify publication matches the committed checkout
+        if: success()
+        shell: pwsh
+        run: |
+          $dirty = @(git status --porcelain=v1 --untracked-files=all -- site source/current)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify the committed publication.' }
+          if ($dirty.Count) { throw 'Publication or source files differ from the committed checkout.' }
 
       - name: Reconcile tracked latest with public Pages
         id: reconcile
@@ -159,9 +180,10 @@ jobs:
 
       # The independent scheduler reads this step through the authenticated Jobs
       # API, and trusts it ONLY after the entire main-branch run has succeeded.
-      # A green SOURCE_NOT_READY run must never advance the verification clock.
+      # A verified preview observes only the sources in that preview, not
+      # official release readiness. SOURCE_NOT_READY must never count.
       - name: "Source verified: ${{ steps.refresh.outputs.detected_version }}"
-        if: success() && (steps.refresh.outputs.result == 'NO_CHANGE' || steps.refresh.outputs.result == 'PUBLISHED')
+        if: success() && (steps.refresh.outputs.result == 'NO_CHANGE' || steps.refresh.outputs.result == 'PUBLISHED' || steps.refresh.outputs.result == 'CATALOG_FIRST_NO_CHANGE' || steps.activate_catalog_first.outputs.changed == 'true')
         shell: pwsh
         env:
           VERIFIED_VERSION: ${{ steps.refresh.outputs.detected_version }}
@@ -186,10 +208,10 @@ jobs:
           - Patch: ${{ steps.refresh.outputs.detected_patch }}
           - Revision: ${{ steps.refresh.outputs.detected_revision }}
           - Update kind: ${{ steps.refresh.outputs.detected_kind }}
-          - Changed: ${{ steps.refresh.outputs.changed }}
+          - Changed: ${{ steps.refresh.outputs.changed == 'true' || steps.activate_catalog_first.outputs.changed == 'true' }}
           - Publication required: ${{ steps.reconcile.outputs.publish_required }}
           - Public state before deployment: ${{ steps.reconcile.outputs.public_state }}
-          - Published artifact prepared: ${{ steps.refresh.outputs.published }}
+          - Published artifact prepared: ${{ steps.refresh.outputs.published == 'true' || steps.activate_catalog_first.outputs.changed == 'true' }}
           - Data quality: ${{ steps.compatibility.outputs.quality_state }}
           - Composition coverage: ${{ steps.compatibility.outputs.composition_count }}/${{ steps.compatibility.outputs.target_composition_count }}
           - Qualified source compositions: ${{ steps.compatibility.outputs.qualified_source_compositions }}

@@ -12,6 +12,9 @@ on:
       - ".github/workflows/independent-refresh-check.yml"
       - ".github/workflows/automation-watchdog.yml"
       - "tools/reconcile-publication.ps1"
+      - "tools/publication-reconcile-policy.ps1"
+      - "tools/validate-remote-site.ps1"
+      - "tools/test-publication-state.ps1"
   push:
     branches: [main]
     paths:
@@ -24,6 +27,9 @@ on:
       - ".github/workflows/independent-refresh-check.yml"
       - ".github/workflows/automation-watchdog.yml"
       - "tools/reconcile-publication.ps1"
+      - "tools/publication-reconcile-policy.ps1"
+      - "tools/validate-remote-site.ps1"
+      - "tools/test-publication-state.ps1"
   workflow_dispatch:
 
 permissions:

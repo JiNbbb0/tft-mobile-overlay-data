@@ -1,4 +1,5 @@
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'champion-cost-policy.ps1')
 
 function Get-RawFallbackPropertyValue {
     param(
@@ -37,7 +38,8 @@ function Get-RawSetChampions {
     param(
         [Parameter(Mandatory = $true)][int]$SetNumber,
         [Parameter(Mandatory = $true)][object]$SetJa,
-        [Parameter(Mandatory = $true)][object]$SetEn
+        [Parameter(Mandatory = $true)][object]$SetEn,
+        [System.Collections.IDictionary]$ExtendedCosts = @{}
     )
 
     $map22Url = 'https://raw.communitydragon.org/latest/game/data/maps/shipping/map22/map22.bin.json'
@@ -80,8 +82,8 @@ function Get-RawSetChampions {
         if (-not $id -or $seen.ContainsKey($id.ToLowerInvariant())) { continue }
 
         $baseCostValue = Get-RawFallbackPropertyValue -Object $shop -Name 'BaseCost'
-        $baseCost = if ($null -ne $baseCostValue) { [int]$baseCostValue } else { 0 }
-        if ($baseCost -lt 1 -or $baseCost -gt 5) { continue }
+        if (-not (Test-TftPlayableChampionCost $baseCostValue $id $ExtendedCosts)) { continue }
+        $baseCost = [int]$baseCostValue
 
         $binUrl = "https://raw.communitydragon.org/latest/game/characters/$($id.ToLowerInvariant()).cdtb.bin.json"
         try {

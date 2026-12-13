@@ -68,6 +68,7 @@ if ($hasDualPointers) {
 $allowedExtensions = @('.json', '.md', '.png', '.jpg', '.jpeg', '.webp')
 $checkedFiles = 0
 $manifestByVersion = @{}
+$verifiedBlobs = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
 foreach ($version in $versions) {
     if ([string]$version.id -notmatch '^[a-z0-9._-]+$') { throw "Unsafe version ID: $($version.id)" }
     if ([string]$version.manifestUrl -notmatch '^bundles/[a-z0-9._-]+/manifest\.json$') { throw "Unsafe manifest URL: $($version.manifestUrl)" }
@@ -125,10 +126,20 @@ foreach ($version in $versions) {
         if ($relativeFileMap[$targetRelative.ToLowerInvariant()] -cne $targetRelative) { throw "Referenced path case mismatch: $targetRelative" }
         $item = Get-Item -LiteralPath $target
         if ([int64]$item.Length -ne [int64]$entry.bytes) { throw "Size mismatch: $logicalPath" }
-        $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $target).Hash.ToLowerInvariant()
+        $isSharedBlob = $targetRelative -match '^blobs/(?<baseHash>[a-f0-9]{64})\.[a-z0-9]+$'
+        $blobNameHash = if ($isSharedBlob) { $Matches.baseHash } else { '' }
+        $verified = $null
+        if ($isSharedBlob -and $verifiedBlobs.TryGetValue($targetRelative,[ref]$verified) -and $verified.modified -eq $item.LastWriteTimeUtc) {
+            $hash = $verified.sha256
+        } else {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $target).Hash.ToLowerInvariant()
+            if ($isSharedBlob -and $blobNameHash -ine $hash) { throw "Blob filename hash mismatch: $targetRelative" }
+            if ($isSharedBlob) { $verifiedBlobs[$targetRelative] = @{ sha256=$hash; modified=$item.LastWriteTimeUtc } }
+        }
+        # Verify every manifest claim, even when several versions share bytes.
+        # Only content-addressed hashes are reused, and only during this call.
         if ($hash -ne [string]$entry.sha256) { throw "Hash mismatch: $logicalPath" }
         $verifiedAssetMap[$logicalPath] = $target
-        if ($targetRelative -match '^blobs/([0-9a-f]{64})\.[a-z0-9]+$' -and $Matches[1] -ne $hash) { throw "Blob filename hash mismatch: $targetRelative" }
         $totalBytes += [int64]$entry.bytes
         $checkedFiles++
     }
@@ -141,6 +152,9 @@ foreach ($version in $versions) {
     $metaPath = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $manifestPath) ([string]$metaEntry.url)))
     $sourceManifestPath = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $manifestPath) ([string]$sourceManifestEntry.url)))
     $catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $catalogPath | ConvertFrom-Json
+    if ($catalog.PSObject.Properties['distributionPolicy'] -and $catalog.distributionPolicy -ceq 'PERSONAL_ONLY') {
+        throw "Personal-use catalog in publication: $($version.id)"
+    }
     $meta = Get-Content -Raw -Encoding UTF8 -LiteralPath $metaPath | ConvertFrom-Json
     if ($meta.PSObject.Properties['compositionRanks']) {
         & (Join-Path $PSScriptRoot 'validate-static-meta.ps1') -SnapshotPath $metaPath -CatalogPath $catalogPath -AssetFileMap $verifiedAssetMap
@@ -150,9 +164,16 @@ foreach ($version in $versions) {
     if ([string]$catalog.set.tftPatch -ne [string]$version.patch) { throw "Patch mismatch: $($version.id)" }
     if ([string]$meta.clusterId -ne [string]$version.revision) { throw "Revision mismatch: $($version.id)" }
     $versionReleaseState = if ($version.PSObject.Properties['releaseState']) { [string]$version.releaseState } else { '' }
+    $isVerifiedRiotCatalogFirst = $false
     if ($versionReleaseState) {
         $sourceManifest = Get-Content -Raw -Encoding UTF8 -LiteralPath $sourceManifestPath | ConvertFrom-Json
         $derivedContract = Resolve-TftReleaseContract -Catalog $catalog -Snapshot $meta -SourceManifest $sourceManifest
+        $isVerifiedRiotCatalogFirst = [string](Get-TftObjectProperty $meta 'sourceProfile' '') -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1' -and
+            $derivedContract.releaseState -ceq 'PARTIAL' -and $manifest.readiness -ceq $meta.readiness
+        if ($isVerifiedRiotCatalogFirst -and [string]$meta.clusterId -ceq '0' -and
+            [int]$manifest.minimumAppVersionCode -lt (Get-TftRiotNoClusterMinimumAppVersionCode)) {
+            throw 'RIOT_CATALOG_FIRST_UNSUPPORTED_CLIENT'
+        }
         foreach ($field in @('releaseState','validationStatus','sourceAlignment')) {
             if ([string]$version.$field -ne [string]$derivedContract.$field) {
                 throw "Derived release contract mismatch: $($version.id)/$field"
@@ -178,7 +199,7 @@ foreach ($version in $versions) {
         $description = if ($_.PSObject.Properties['ability']) { [string]$_.ability.descriptionJa } else { [string]$_.descriptionJa }
         [string]::IsNullOrWhiteSpace($description)
     })
-    if ($badDescriptions.Count -gt 0) { throw "Empty descriptions: $($version.id) Count=$($badDescriptions.Count)" }
+    if ($badDescriptions.Count -gt 0 -and -not $isVerifiedRiotCatalogFirst) { throw "Empty descriptions: $($version.id) Count=$($badDescriptions.Count)" }
     $unresolvedRecords = @($records | Where-Object {
         $description = if ($_.PSObject.Properties['ability']) { [string]$_.ability.descriptionJa } else { [string]$_.descriptionJa }
         "$($_.nameJa)`n$description" -match '@[^@]+@|%i:|\{\{|\d+\.\d{5,}|NaN|Infinity'
@@ -195,7 +216,7 @@ if (Test-Path -LiteralPath $archiveMapPath) {
     $archiveMap = Get-Content -Raw -Encoding UTF8 -LiteralPath $archiveMapPath | ConvertFrom-Json
     if ([int]$archiveMap.schemaVersion -ne 1) { throw "Unsupported archive-map schema" }
     $archiveEntries = @($archiveMap.entries)
-    if (@($archiveEntries.id | Sort-Object -Unique).Count -ne $archiveEntries.Count) { throw "Duplicate archived version ID" }
+    if (@($archiveEntries | ForEach-Object { [string]$_.id } | Sort-Object -Unique).Count -ne $archiveEntries.Count) { throw "Duplicate archived version ID" }
     if (@($archiveEntries | Where-Object { [string]$_.id -in @($versions.id) }).Count -gt 0) { throw "Active version also appears in archive-map" }
     foreach ($archiveEntry in $archiveEntries) {
         if ([string]$archiveEntry.id -notmatch '^[a-z0-9._-]+$') { throw "Unsafe archived version ID" }

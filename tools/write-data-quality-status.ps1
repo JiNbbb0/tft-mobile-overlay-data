@@ -41,6 +41,7 @@ $releaseState = [string](Get-Field $available 'releaseState' $(if ([string]$avai
 $validationStatus = [string](Get-Field $available 'validationStatus' $(if ($releaseState -eq 'STABLE') { 'PASS' } else { 'PARTIAL_PASS' }))
 $sourceAlignment = [string](Get-Field $available 'sourceAlignment' 'PARTIAL')
 $qualityState = if ($releaseState -eq 'STABLE' -and [string]$features.compositionAugments -eq 'READY') { 'READY' } elseif ($releaseState -eq 'STABLE') { 'DEGRADED_OPTIONAL' } elseif ([string]$features.compositions -eq 'COLLECTING') { 'CATALOG_ONLY' } else { 'DEGRADED_CORE' }
+$riotBaseOnly = (Get-Field $snapshot 'sourceProfile' '') -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1'
 $warnings = [Collections.Generic.List[string]]::new()
 if ([string]$features.compositions -eq 'COLLECTING') { $warnings.Add('COMPOSITIONS_COLLECTING') }
 $rankContract = Get-TftStatisticsScopeContract
@@ -59,6 +60,15 @@ $qualified = [int](Get-Field $scope 'qualifiedEffectiveCompositions' 0)
 $missingAugments = @($compositions | Where-Object { @($_.recommendedAugments).Count -eq 0 }).Count
 $messageJa = switch ($qualityState) { 'CATALOG_ONLY' { '図鑑は利用できます。構成統計は収集中です。' }; 'DEGRADED_CORE' { "$($rankContract.displayName)の構成統計が十分に集まっていないため、一部のみ利用できます。" }; 'DEGRADED_OPTIONAL' { '主要データは利用できます。一部のおすすめ情報は収集中です。' }; default { '' } }
 $messageEn = switch ($qualityState) { 'CATALOG_ONLY' { 'The catalog is available. Composition statistics are still being collected.' }; 'DEGRADED_CORE' { "Some $($rankContract.displayName) composition statistics are still being collected." }; 'DEGRADED_OPTIONAL' { 'Core data is ready. Some optional recommendations are still being collected.' }; default { '' } }
+if ($riotBaseOnly) {
+    if ([string]$features.compositions -eq 'COLLECTING') {
+        $messageJa = '先行版：図鑑の名称・画像・解除条件を表示。効果・合成などの詳細と構成統計は未提供です。'
+        $messageEn = 'Early release: names, images and unlocks are available. Detailed catalog data and composition statistics are not yet available.'
+    } else {
+        $messageJa = '先行版：現行セットの構成と基礎図鑑を表示。図鑑の一部詳細や構成別オーグメントは未提供です。'
+        $messageEn = 'Early release: current-set compositions and base catalog are available. Some catalog details and composition-specific augments are not yet available.'
+    }
+}
 
 $status = [pscustomobject][ordered]@{
     schemaVersion=2; generatedAtUtc=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); sourceUpdatedAtUtc=$sourceUpdatedAt

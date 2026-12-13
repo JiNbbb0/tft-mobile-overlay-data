@@ -50,7 +50,8 @@ function Get-RemoteBytes([uri]$Uri, [int64]$MaximumBytes) {
                         $lastFailure = "HTTP $([int]$response.StatusCode)"
                         if ([int]$response.StatusCode -notin @(408, 429, 500, 502, 503, 504)) { break }
                     } else {
-                        if ($response.RequestMessage.RequestUri.Scheme -ne 'https') { throw 'Redirect left HTTPS.' }
+                        $finalUri = $response.RequestMessage.RequestUri
+                        if ($finalUri.Scheme -ne 'https' -or $finalUri.Authority -ine $Uri.Authority) { throw 'Redirect left the configured HTTPS host.' }
                         $length = $response.Content.Headers.ContentLength
                         if ($length -and $length -gt $MaximumBytes) { throw 'Content-Length exceeds the safety limit.' }
                         $bytes = $response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
@@ -74,9 +75,8 @@ function Get-RemoteBytes([uri]$Uri, [int64]$MaximumBytes) {
 $indexPath = Join-Path $siteRoot 'data-index.json'
 if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) { throw 'Tracked data-index.json is missing.' }
 $localIndex = Get-Content -Raw -Encoding UTF8 -LiteralPath $indexPath | ConvertFrom-Json
-$localAvailableId = if ($localIndex.PSObject.Properties['latestAvailableVersionId']) { [string]$localIndex.latestAvailableVersionId } else { [string]$localIndex.latestVersionId }
-$localVersion = @($localIndex.versions | Where-Object { [string]$_.id -eq $localAvailableId }) | Select-Object -First 1
-if (-not $localVersion) { throw 'Tracked latest version is missing from data-index.json.' }
+$localPair = Get-TftPublicationVersionPair $localIndex
+$localVersion = $localPair.available
 $localManifestPath = Join-Path $siteRoot ([string]$localVersion.manifestUrl).Replace('/', [IO.Path]::DirectorySeparatorChar)
 $localManifestPath = [IO.Path]::GetFullPath($localManifestPath)
 if (-not $localManifestPath.StartsWith($siteRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -84,9 +84,9 @@ if (-not $localManifestPath.StartsWith($siteRoot.TrimEnd([IO.Path]::DirectorySep
 }
 if (-not (Test-Path -LiteralPath $localManifestPath -PathType Leaf)) { throw 'Tracked latest manifest is missing.' }
 $localManifestBytes = [IO.File]::ReadAllBytes($localManifestPath)
-$localManifestSha = Get-Sha256 $localManifestBytes
-if ($localVersion.PSObject.Properties['manifestSha256'] -and [string]$localVersion.manifestSha256 -and [string]$localVersion.manifestSha256 -ne $localManifestSha) {
-    throw 'Tracked index manifest SHA-256 does not match the tracked manifest.'
+$localManifestSha = (Read-TftPublicationManifest $localVersion $localManifestBytes).sha256
+$localStableSha = if ($localPair.stable.id -ceq $localVersion.id) { $localManifestSha } else {
+    (Read-TftPublicationManifest $localPair.stable ([IO.File]::ReadAllBytes((Join-Path $siteRoot $localPair.stable.manifestUrl)))).sha256
 }
 
 # Fixed-root control files are not part of an immutable bundle manifest. They
@@ -104,24 +104,26 @@ if ([string]$localQuality.versionId -ne [string]$localVersion.id) {
 $remoteReachable = $false
 $remoteVersionId = ''
 $remoteManifestSha = ''
+$remoteStableId = ''
+$remoteStableSha = ''
 $remoteFailure = ''
 $indexUri = [uri]$DataIndexUrl
 try {
     $remoteIndexBytes = Get-RemoteBytes -Uri $indexUri -MaximumBytes 1MB
     $remoteIndex = [Text.Encoding]::UTF8.GetString($remoteIndexBytes) | ConvertFrom-Json
-    $remoteAvailableId = if ($remoteIndex.PSObject.Properties['latestAvailableVersionId']) { [string]$remoteIndex.latestAvailableVersionId } else { [string]$remoteIndex.latestVersionId }
-    $remoteVersion = @($remoteIndex.versions | Where-Object { [string]$_.id -eq $remoteAvailableId }) | Select-Object -First 1
-    if (-not $remoteVersion) { throw 'Public latest version is missing from its index.' }
+    $remotePair = Get-TftPublicationVersionPair $remoteIndex
+    $remoteVersion = $remotePair.available
     $remoteVersionId = [string]$remoteVersion.id
+    $remoteStableId = [string]$remotePair.stable.id
     $manifestUri = [uri]::new($indexUri, [string]$remoteVersion.manifestUrl)
     if ($manifestUri.Scheme -ne 'https' -or -not $manifestUri.Host.Equals($indexUri.Host, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Public manifest URL left the configured HTTPS host.'
     }
-    $remoteManifestSha = Get-Sha256 (Get-RemoteBytes -Uri $manifestUri -MaximumBytes 1MB)
-    if ($remoteVersion.PSObject.Properties['manifestSha256'] -and [string]$remoteVersion.manifestSha256) {
-        if ([string]$remoteVersion.manifestSha256 -ne $remoteManifestSha) {
-            throw 'Public index manifest SHA-256 does not match the public manifest.'
-        }
+    $remoteManifestSha = (Read-TftPublicationManifest $remoteVersion (Get-RemoteBytes -Uri $manifestUri -MaximumBytes 1MB)).sha256
+    if ($remoteStableId -ceq $remoteVersionId) { $remoteStableSha = $remoteManifestSha }
+    elseif ($remoteStableId -ceq $localPair.stable.id -and $remoteVersionId -ceq $localVersion.id -and $remoteManifestSha -ceq $localManifestSha) {
+        $stableUri = [uri]::new($indexUri,[string]$remotePair.stable.manifestUrl)
+        $remoteStableSha = (Read-TftPublicationManifest $remotePair.stable (Get-RemoteBytes -Uri $stableUri -MaximumBytes 1MB)).sha256
     }
     $remoteReachable = $true
 } catch {
@@ -156,6 +158,8 @@ $decision = Resolve-PublicationRequirement `
     -RemoteReachable $remoteReachable `
     -RemoteVersionId $remoteVersionId `
     -RemoteManifestSha256 $remoteManifestSha `
+    -LocalStableVersionId $localPair.stable.id -LocalStableManifestSha256 $localStableSha `
+    -RemoteStableVersionId $remoteStableId -RemoteStableManifestSha256 $remoteStableSha `
     -RemoteFailure $remoteFailure
 
 if (-not [bool]$decision.publishRequired) {

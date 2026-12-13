@@ -1,5 +1,7 @@
+param([string]$VerifiedRetentionSite, [string]$VerifiedRetentionSource)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+if ([bool]$VerifiedRetentionSite -ne [bool]$VerifiedRetentionSource) { throw 'A retention fixture needs both the verified site and source.' }
 
 # These deterministic regressions protect changes to the generator and
 # workflows. Live refreshes validate their actual candidate instead of
@@ -8,6 +10,9 @@ $tests = @(
     'test-team-planner-contract.ps1',
     'test-composition-condition-contract.ps1',
     'test-reference-table-contract.ps1',
+    'test-riot-item-patch-reference.ps1',
+    'test-riot-round-reference.ps1',
+    'test-riot-prismatic-quest-reference.ps1',
     'test-reference-transport.ps1',
     'test-source-response-isolation.ps1',
     'test-wisp-strength-contract.ps1',
@@ -33,6 +38,7 @@ $tests = @(
     'test-metatft-item-ranking-policy.ps1',
     'test-catalog-statistics-contract.ps1',
     'test-patch-detection-policy.ps1',
+    'test-riot-rank-patch-proof.ps1',
     'test-data-history-policy.ps1',
     'test-composition-report.ps1',
     'test-publication-state.ps1',
@@ -46,7 +52,9 @@ $tests = @(
 foreach ($test in $tests) {
     $path = Join-Path $PSScriptRoot $test
     Write-Output "Running $test"
-    & $path
+    if ($test -ceq 'test-publication-retention.ps1' -and $VerifiedRetentionSite) {
+        & $path -SiteDirectory $VerifiedRetentionSite -SourceRoot $VerifiedRetentionSource
+    } else { & $path }
     if (-not $?) { throw "$test exited unsuccessfully" }
 }
 

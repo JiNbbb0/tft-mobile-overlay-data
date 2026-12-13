@@ -7,6 +7,8 @@ param(
     [int]$MinimumPreferredCompositions = 18,
     [switch]$AllowPartial,
     [string]$RankId = 'DIAMOND_PLUS',
+    [string]$RiotCatalogCandidateDirectory,
+    [switch]$ForCatalogFirstRehearsal,
     [hashtable]$ResponseCache = @{}
 )
 
@@ -17,6 +19,7 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'metatft-item-ranking-policy.ps1')
 . (Join-Path $PSScriptRoot 'metatft/canonical-champion-id-contract.ps1')
 . (Join-Path $PSScriptRoot 'source-contract.ps1')
+. (Join-Path $PSScriptRoot 'patch-detection-policy.ps1')
 . (Join-Path $PSScriptRoot 'statistics-scope-contract.ps1')
 . (Join-Path $PSScriptRoot 'board-star-policy.ps1')
 . (Join-Path $PSScriptRoot 'metatft-board-contract.ps1')
@@ -38,6 +41,21 @@ $CommunityDragonUrl = "https://raw.communitydragon.org/latest/cdragon/tft/$Local
 $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 $ObservationRoot = Join-Path $RepositoryRoot "build/source-observations"
 $IdentityEvidenceRoot = Join-Path $RepositoryRoot "build/source-identity-evidence"
+$riotCandidate = -not [string]::IsNullOrWhiteSpace($RiotCatalogCandidateDirectory)
+if ($ForCatalogFirstRehearsal -and -not $riotCandidate) { throw 'Catalog-first rehearsal requires the verified Riot catalog.' }
+$canonicalCatalogPath = Join-Path $RepositoryRoot 'source/current/tft/tft_catalog.json'
+if ($riotCandidate) {
+    $candidateDir = (Get-Item -LiteralPath $RiotCatalogCandidateDirectory).FullName.TrimEnd('\','/')
+    $candidateRoot = (Join-Path $RepositoryRoot 'build/riot-catalog-candidates') + [IO.Path]::DirectorySeparatorChar
+    $destination = [IO.Path]::GetFullPath($OutputPath, $RepositoryRoot)
+    if (-not $candidateDir.StartsWith($candidateRoot, [StringComparison]::OrdinalIgnoreCase) -or
+        -not $destination.StartsWith($candidateDir + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Official-base preview input and output must remain in its non-public candidate directory.'
+    }
+    $canonicalCatalogPath = Join-Path $candidateDir 'tft/tft_catalog.json'
+    $candidateReport = Get-Content -Raw -LiteralPath (Join-Path $candidateDir 'candidate-report.json') | ConvertFrom-Json
+    if ($candidateReport.publishable -ne $false -or $candidateReport.state -cne 'RIOT_BASE_CATALOG_CANDIDATE') { throw 'Unverified official-base candidate.' }
+}
 
 function Write-SourceObservation {
     param(
@@ -125,6 +143,39 @@ function Get-Json {
     } catch {
         throw "Invalid JSON from $Url`: $($_.Exception.Message)"
     }
+}
+
+function Get-OptionalCompositionAugmentResults {
+    param([string]$Url, [bool]$NeedRecommendations, [hashtable]$Cache)
+    if (-not $NeedRecommendations) { return [pscustomobject]@{} }
+    # All seven ranks share this optional response (including a failure) for
+    # one run. Never reuse a previous run or treat unavailable as rank evidence.
+    $key = "optional-composition-augments:$Url"
+    if ($Cache.ContainsKey($key)) { return $Cache[$key] }
+    try {
+        $document = Get-Json -Url $Url
+        $results = if ($null -ne $document) { $document.PSObject.Properties['results'] }
+        if ($results -and $results.Value -is [pscustomobject]) {
+            $checked = [ordered]@{}
+            foreach ($entry in $results.Value.PSObject.Properties) {
+                if ($entry.Value -isnot [pscustomobject]) { continue }
+                $augments = $entry.Value.PSObject.Properties['augments']
+                if (-not $augments -or $augments.Value -isnot [array]) { continue }
+                $usable = @($augments.Value | Where-Object {
+                    $_ -is [pscustomobject] -and $_.PSObject.Properties['id'] -and
+                    $_.PSObject.Properties['tier'] -and $_.id -is [string] -and $_.id -and $_.tier -cin @('S','A','B')
+                })
+                if ($usable.Count) { $checked[$entry.Name] = [pscustomobject]@{ augments=$usable } }
+            }
+            $Cache[$key] = [pscustomobject]$checked
+            return $Cache[$key]
+        }
+    } catch {
+        if ($_.Exception.Message -cnotmatch '^(Request failed after [0-9]+ attempts \([0-9]+\): |Invalid JSON from )') { throw }
+    }
+    Write-Warning 'Optional comp-specific augment stats are unavailable; keeping current compositions without recommendations.'
+    $Cache[$key] = [pscustomobject]@{}
+    return $Cache[$key]
 }
 
 function Get-PlacementStatistics {
@@ -276,7 +327,7 @@ function New-BoardUnits {
     $positioningUnits = $Details.positioning.units
     $eligibleUnitIds = @(
         $UnitIds | Where-Object {
-            $UnitMap.ContainsKey([string]$_) -and @($UnitMap[[string]$_].traits).Count -gt 0
+            $UnitMap.ContainsKey([string]$_) -and ($riotCandidate -or @($UnitMap[[string]$_].traits).Count -gt 0)
         }
     )
     $positionCandidatesByUnit = @{}
@@ -559,29 +610,41 @@ Start-Sleep -Milliseconds 350
 $compBuildsUrl = "https://api-hc.metatft.com/tft-comps-api/comp_builds?cluster_id=$($clusterInfo.cluster_id)"
 $compBuilds = Get-Json -Url $compBuildsUrl
 
-Start-Sleep -Milliseconds 350
 $compAugmentTiersUrl = "$CompAugmentTiersBaseUrl`?cluster_id=$($clusterInfo.cluster_id)"
-$compAugmentTiers = Get-Json -Url $compAugmentTiersUrl
+if (-not $riotCandidate) { Start-Sleep -Milliseconds 350 }
+$compAugmentResults = Get-OptionalCompositionAugmentResults -Url $compAugmentTiersUrl -NeedRecommendations (-not $riotCandidate) -Cache $ResponseCache
 
 Start-Sleep -Milliseconds 350
 $augmentResponse = Get-Json -Url $AugmentTiersUrl
 
-Start-Sleep -Milliseconds 350
-$communityDragon = Get-Json -Url $CommunityDragonUrl
-
-Start-Sleep -Milliseconds 350
-$metaTftLookupUrl = "https://data.metatft.com/lookups/$($clusterInfo.tft_set)_latest_$Locale.json"
-$metaTftLookup = Get-Json -Url $metaTftLookupUrl
-if (-not $metaTftLookup.PSObject.Properties['_metadata'] -or
-    [string]$metaTftLookup._metadata.set -ne [string]$clusterInfo.tft_set) {
-    throw "MetaTFT Japanese lookup does not match current set $($clusterInfo.tft_set)."
-}
-
-$setData = $communityDragon.setData |
-    Where-Object { $_.mutator -eq $clusterInfo.tft_set } |
-    Select-Object -First 1
-if (-not $setData) {
-    throw "CommunityDragon does not contain mutator $($clusterInfo.tft_set)."
+$canonicalCatalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $canonicalCatalogPath | ConvertFrom-Json
+if ([string]$canonicalCatalog.set.id -cne [string]$clusterInfo.tft_set) { throw 'Current MetaTFT set does not match the canonical catalog.' }
+if ($riotCandidate) {
+    if ([string]$canonicalCatalog.sourceUniverse.evidenceKind -cne 'RIOT_DATA_DRAGON_CURRENT_SET' -or
+        [string]$candidateReport.setId -cne [string]$canonicalCatalog.set.id -or
+        [string]$candidateReport.patch -cne [string]$canonicalCatalog.set.tftPatch) { throw 'Official catalog evidence mismatch.' }
+    $metaTftLookupUrl = ''
+    $units = @($canonicalCatalog.champions | ForEach-Object {
+        [pscustomobject]@{ apiName=$_.id; name=$_.nameJa; cost=$_.cost; traits=@(); assetNames=@() }
+    })
+    $traits = @($canonicalCatalog.traits | ForEach-Object { [pscustomobject]@{ apiName=$_.id; name=$_.nameJa } })
+    $items = @($canonicalCatalog.items | ForEach-Object { [pscustomobject]@{ apiName=$_.id; name=$_.nameJa; tags=@(); composition=@() } })
+    $localizedAugments = @($canonicalCatalog.augments | ForEach-Object {
+        [pscustomobject]@{ apiName=$_.id; name=$_.nameJa; rarity=''; manual_tags=@(); rounds=@() }
+    })
+    $setData = [pscustomobject]@{ champions=$units; traits=$traits; augments=@($localizedAugments.apiName) }
+    $communityDragon = [pscustomobject]@{ items=@($items) + @($localizedAugments) }
+    # These are exact Riot catalog identities, not the unverified PBE lookup.
+    $metaTftLookup = [pscustomobject]@{ units=$units; traits=$traits; items=$items; augments=$localizedAugments }
+} else {
+    Start-Sleep -Milliseconds 350
+    $communityDragon = Get-Json -Url $CommunityDragonUrl
+    Start-Sleep -Milliseconds 350
+    $metaTftLookupUrl = "https://data.metatft.com/lookups/$($clusterInfo.tft_set)_latest_$Locale.json"
+    $metaTftLookup = Get-Json -Url $metaTftLookupUrl
+    Assert-TftLookupMatchesRelease -Lookup $metaTftLookup -SetId ([string]$clusterInfo.tft_set) -Patch ([string]$canonicalCatalog.set.tftPatch)
+    $setData = $communityDragon.setData | Where-Object { $_.mutator -eq $clusterInfo.tft_set } | Select-Object -First 1
+    if (-not $setData) { throw "CommunityDragon does not contain mutator $($clusterInfo.tft_set)." }
 }
 
 $unitMap = @{}
@@ -649,11 +712,6 @@ if ($metaTftTitleNameMap.Count -eq 0) {
     throw 'MetaTFT Japanese lookup produced no title mappings.'
 }
 
-$canonicalCatalogPath = Join-Path $RepositoryRoot 'source/current/tft/tft_catalog.json'
-if (-not (Test-Path -LiteralPath $canonicalCatalogPath -PathType Leaf)) {
-    throw "Canonical item catalog missing before static-meta refresh: $canonicalCatalogPath"
-}
-$canonicalCatalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $canonicalCatalogPath | ConvertFrom-Json
 $canonicalItemIndex = New-TftCanonicalIdIndex -Entries @($canonicalCatalog.items)
 $canonicalItemMap = @{}
 foreach ($canonicalItem in @($canonicalCatalog.items)) {
@@ -795,6 +853,8 @@ foreach ($row in @($itemStatsResponse.results)) {
         continue
     }
     if (-not $canonicalItemMap.ContainsKey($canonicalId)) { continue }
+    # Official export has no recipe/category parity. Do not assign a fake category or item tier.
+    if ($riotCandidate) { continue }
     $itemType = Get-MetaTftItemType -Item $metaTftItemMap[$rawId]
     if (-not $itemStatGroups.ContainsKey($canonicalId)) {
         $itemStatGroups[$canonicalId] = [pscustomobject]@{
@@ -886,7 +946,7 @@ $traitStatistics = foreach ($id in $traitGroups.Keys) {
     }
 }
 $traitStatistics = @($traitStatistics | Sort-Object @{ Expression = { [double]$_.tierScore }; Descending = $true }, id)
-if ($unitStatistics.Count -eq 0 -or $itemStatistics.Count -eq 0 -or $traitStatistics.Count -eq 0) {
+if ($unitStatistics.Count -eq 0 -or (-not $riotCandidate -and $itemStatistics.Count -eq 0) -or $traitStatistics.Count -eq 0) {
     throw "MetaTFT catalog statistics mapping is empty: units=$($unitStatistics.Count) items=$($itemStatistics.Count) traits=$($traitStatistics.Count)"
 }
 
@@ -939,7 +999,7 @@ $compositionCandidates = foreach ($stats in @($compsStats.results)) {
 
     $boardUnitIds = @(
         ([string]$cluster.units_string -split ',\s*') |
-            Where-Object { $unitMap.ContainsKey($_) -and @($unitMap[$_].traits).Count -gt 0 } |
+            Where-Object { $unitMap.ContainsKey($_) -and ($riotCandidate -or @($unitMap[$_].traits).Count -gt 0) } |
             Select-Object -First 9
     )
     $overviewCostRows = @(
@@ -976,7 +1036,7 @@ $compositionCandidates = foreach ($stats in @($compsStats.results)) {
     [pscustomobject][ordered]@{
         id = $clusterId
         displayNameJa = $name
-        titleSource = 'MetaTFT comps_data title localized with MetaTFT Japanese lookup'
+        titleSource = if ($riotCandidate) { 'MetaTFT comps_data title localized with Riot Data Dragon' } else { 'MetaTFT comps_data title localized with MetaTFT Japanese lookup' }
         titleKey = (@($cluster.name) | ForEach-Object { [string]$_.name } | Where-Object { $_ }) -join '|'
         averagePlacement = [double]$averagePlacement
         sampleCount = $sampleCount
@@ -1031,7 +1091,7 @@ for ($compositionIndex = 0; $compositionIndex -lt $compositionCandidates.Count; 
 $totalItemStats = 0
 $totalItemRecommendations = 0
 $excludedUnresolvableItemRecommendations = 0
-$compositions = foreach ($composition in $compositionCandidates) {
+$compositions = @(foreach ($composition in $compositionCandidates) {
     Start-Sleep -Milliseconds 350
     $compDetailsUrl = "https://api-hc.metatft.com/tft-comps-api/comp_details?comp=$($composition.id)&cluster_id=$($clusterInfo.cluster_id)"
     $detailsResponse = Get-Json -Url $compDetailsUrl
@@ -1053,12 +1113,12 @@ $compositions = foreach ($composition in $compositionCandidates) {
         }
     }
 
-    $compAugmentProperty = $compAugmentTiers.results.PSObject.Properties[[string]$composition.id]
+    $compAugmentProperty = $compAugmentResults.PSObject.Properties[[string]$composition.id]
     $recommendedAugments = @(
         if ($compAugmentProperty) {
             $compAugmentProperty.Value.augments |
                 Where-Object {
-                    $_.tier -in @('S', 'A', 'B') -and
+                    $_.tier -in @('S', 'A', 'B') -and -not $riotCandidate -and
                     $activeAugments.ContainsKey([string]$_.id) -and
                     $itemMap.ContainsKey([string]$_.id)
                 } |
@@ -1072,7 +1132,7 @@ $compositions = foreach ($composition in $compositionCandidates) {
                 }
         }
     )
-    if ($recommendedAugments.Count -lt 3) {
+    if ($compAugmentProperty -and $recommendedAugments.Count -lt 3) {
         Write-Warning "MetaTFT currently exposes only $($recommendedAugments.Count) comp-specific augment(s) for composition $($composition.id); preserving the source result without generic padding."
     }
 
@@ -1143,11 +1203,15 @@ $compositions = foreach ($composition in $compositionCandidates) {
         foreach ($build in $unitBuilds) {
             $count = [int]$build.count
             $averagePlacement = [double]$build.avg
-            $fullBuildItemIds = @(
-                @($build.buildName) |
-                    Where-Object { $_ } |
-                    ForEach-Object { Resolve-CanonicalPublicationItemId -RawId ([string]$_) }
-            )
+            try {
+                $fullBuildItemIds = @(
+                    @($build.buildName) | Where-Object { $_ } |
+                        ForEach-Object { Resolve-CanonicalPublicationItemId -RawId ([string]$_) }
+                )
+            } catch {
+                if ($riotCandidate -and $_.Exception.Message -match '^(AMBIGUOUS|UNRESOLVED)_CANONICAL_ITEM_ID') { continue }
+                throw
+            }
             $buildItemIds = @($fullBuildItemIds | Select-Object -Unique)
             foreach ($itemId in $buildItemIds) {
                 if (-not $aggregates.ContainsKey($itemId)) {
@@ -1207,15 +1271,15 @@ $compositions = foreach ($composition in $compositionCandidates) {
         )
         $recommendedBuild = @(
             if ($overviewBuildRow.Count -gt 0) {
-                @($overviewBuildRow[0].buildName) |
-                    Where-Object { $_ } |
-                    ForEach-Object {
-                        $canonicalItemId = Resolve-CanonicalPublicationItemId -RawId ([string]$_)
-                        [pscustomobject][ordered]@{
-                            itemId = $canonicalItemId
-                            itemName = [string]$canonicalItemMap[$canonicalItemId].nameJa
-                        }
+                try {
+                    $ids = @($overviewBuildRow[0].buildName | Where-Object { $_ } |
+                        ForEach-Object { Resolve-CanonicalPublicationItemId -RawId ([string]$_) })
+                    foreach ($canonicalItemId in $ids) {
+                        [pscustomobject][ordered]@{ itemId=$canonicalItemId; itemName=[string]$canonicalItemMap[$canonicalItemId].nameJa }
                     }
+                } catch {
+                    if (-not $riotCandidate -or $_.Exception.Message -notmatch '^(AMBIGUOUS|UNRESOLVED)_CANONICAL_ITEM_ID') { throw }
+                }
             }
         )
         $canonicalUnitId = Resolve-MetaTftCanonicalChampionId `
@@ -1258,12 +1322,12 @@ $compositions = foreach ($composition in $compositionCandidates) {
     $placementScale = [double]$composition.averagePlacement / $detailAverage
     $generatedBoards = @{ FINAL=@(); EARLY=@() }
     foreach ($kind in @('FINAL','EARLY')) {
-        foreach ($level in 4..9) {
+        foreach ($level in 4..10) {
             $collection = if ($kind -eq 'EARLY') { $details.early_options } else { $details.options }
             $property = $collection.PSObject.Properties[[string]$level]
             if (-not $property) { continue }
             $scale = if ($kind -eq 'FINAL') { $placementScale } else { 1.0 }
-            $rows = @(Get-TftMetaBoardCandidates -Rows @($property.Value) -Kind $kind -Level $level -PlacementScale $scale -PlayableIds $playableBoardIds -IgnoredIds $ignoredBoardIds)
+            $rows = @(Get-TftMetaBoardCandidates -Rows @($property.Value) -Kind $kind -Level $level -PlacementScale $scale -PlayableIds $playableBoardIds -IgnoredIds $ignoredBoardIds -SkipUnverifiedVariants:$riotCandidate)
             foreach ($row in $rows) {
             $board = New-BoardReference `
                 -Level $level `
@@ -1315,12 +1379,12 @@ $compositions = foreach ($composition in $compositionCandidates) {
         levelBoards = @($generatedBoards.FINAL)
         earlyBoards = @($generatedBoards.EARLY)
     }
-}
+})
 
 $hasIncompleteCompositionMetadata = @(
     @($compositions) | Where-Object { @($_.recommendedAugments).Count -eq 0 }
 ).Count -gt 0
-$readiness = if (@($compositions).Count -eq 0) {
+$readiness = if ($riotCandidate -or @($compositions).Count -eq 0) {
     'META_COLLECTING'
 } elseif (@($compositions).Count -lt $requiredPreferredCompositions) {
     'META_COLLECTING'
@@ -1332,13 +1396,14 @@ $readiness = if (@($compositions).Count -eq 0) {
 
 $snapshot = [pscustomobject][ordered]@{
     schemaVersion = 5
+    levelBoardReadinessContract = 'INCLUDE_EARLY_V2'
     fetchedAtUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     setId = [string]$clusterInfo.tft_set
     clusterId = [int]$clusterInfo.cluster_id
     statsUpdatedEpochMs = [int64]$compsStats.updated
     readiness = $readiness
     locale = $Locale
-    sourceSummary = 'MetaTFT public comps page statistics and Japanese names + CommunityDragon canonical catalog'
+    sourceSummary = if ($riotCandidate) { 'MetaTFT live composition statistics + Riot Data Dragon catalog (local candidate)' } else { 'MetaTFT public comps page statistics and Japanese names + CommunityDragon canonical catalog' }
     statisticsScope = [ordered]@{
         preferred = [string]$statisticsScopeContract.preferredScope
         effective = [string]$rankScopeDecision.effectiveScope
@@ -1412,11 +1477,19 @@ $snapshot = [pscustomobject][ordered]@{
         traitStatistics = $traitStatsUrl
         unitItemPopularity = $unitItemsUrl
         metaTftJapaneseLookup = $metaTftLookupUrl
-        communityDragon = $CommunityDragonUrl
+        communityDragon = if ($riotCandidate) { '' } else { $CommunityDragonUrl }
         teamPlanner = $plannerUrl
     }
     augments = @($augments)
     compositions = @($compositions)
+}
+if ($riotCandidate) {
+    $snapshot.sources['riotDataDragon'] = [string]$canonicalCatalog.sources.riotDataDragonJa
+    if ($ForCatalogFirstRehearsal) {
+        $snapshot | Add-Member -NotePropertyName sourceProfile -NotePropertyValue 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1'
+    } else {
+        $snapshot | Add-Member -NotePropertyName localCandidateOnly -NotePropertyValue $true
+    }
 }
 
 $repositoryRoot = $RepositoryRoot

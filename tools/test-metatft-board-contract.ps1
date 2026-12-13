@@ -16,6 +16,9 @@ if ($result[0].sampleCount -ne 100 -or $result[0].roundWinRate -ne 0.6) { throw 
 $blocked=$false
 try { Get-TftMetaBoardCandidates -Rows @([pscustomobject]@{units_list='A&UNKNOWN';avg=3;count=20}) -Kind FINAL -Level 7 -PlayableIds $ids | Out-Null } catch { $blocked=$true }
 if (-not $blocked) { throw 'Unresolved champion did not fail closed.' }
+$previewRows = @([pscustomobject]@{units_list='A&UNKNOWN';avg=3;count=20}, $rows[0])
+$preview = @(Get-TftMetaBoardCandidates -Rows $previewRows -Kind FINAL -Level 7 -PlayableIds $ids -SkipUnverifiedVariants)
+if ($preview.Count -ne 1 -or ($preview[0].unitIds -join '&') -cne 'A&B') { throw 'Local candidate repaired an unverified row.' }
 $lookup=@([pscustomobject]@{apiName='HELPER';assetNames=@('HELPER_ALIAS');shopUnit=$false;cost=0;traits=@()})
 $universe=New-TftMetaBoardIdentityUniverse -CanonicalChampionIds $ids -Aliases @{} -LookupUnits $lookup
 $result=@(Get-TftMetaBoardCandidates -Rows @([pscustomobject]@{units_list='A&HELPER_ALIAS';avg=3.2;count=20}) -Kind FINAL -Level 7 -PlayableIds $universe.playable -IgnoredIds $universe.ignored)

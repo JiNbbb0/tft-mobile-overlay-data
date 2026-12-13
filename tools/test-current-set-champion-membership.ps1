@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'champion-cost-policy.ps1')
 
 $catalogPath = Join-Path $PSScriptRoot 'refresh-catalog.ps1'
 $gatedPath = Join-Path $PSScriptRoot 'refresh-live-data-gated.ps1'
@@ -58,10 +59,30 @@ $selected = @(
         $cost = Get-SafeProperty $_ 'cost'
         $name = Get-SafeProperty $_ 'name'
         $traits = Get-SafeProperty $_ 'traits'
-        $id -and $null -ne $cost -and [int]$cost -ge 1 -and [int]$cost -le 5 -and $name -and @($traits | Where-Object { $_ }).Count -gt 0
+        $id -and (Test-TftPlayableChampionCost $cost $id) -and $name -and @($traits | Where-Object { $_ }).Count -gt 0
     }
 )
 if ($selected.Count -ne 2) { throw "Current-set membership fixture selected $($selected.Count), expected 2." }
 if (@($selected.apiName) -notcontains 'DA_18_Ahri') { throw 'DA_18 current-set champion was incorrectly rejected.' }
+
+$lookup = [pscustomobject]@{
+    _metadata=[pscustomobject]@{set='TFTSet20'; patch='20.1'; release='rls-20.1.0.Shipping.live'}
+    units=@(
+        [pscustomobject]@{apiName='DA_VerifiedExtendedUnit'; assetNames=@('DA_VerifiedExtendedAlias'); shopUnit=$true; cost=7},
+        [pscustomobject]@{apiName='DA_BoardHelper'; shopUnit=$false; cost=7},
+        [pscustomobject]@{apiName='DA_FractionalCost'; shopUnit=$true; cost=6.5}
+    )
+}
+$costs = Get-TftVerifiedExtendedShopCosts $lookup TFTSet20 '20.1'
+if (-not (Test-TftPlayableChampionCost 7 'DA_VerifiedExtendedUnit' $costs) -or
+    -not (Test-TftPlayableChampionCost 7 'DA_VerifiedExtendedAlias' $costs) -or
+    (Test-TftPlayableChampionCost 6 'DA_VerifiedExtendedUnit' $costs) -or
+    (Test-TftPlayableChampionCost 7 'da_verifiedextendedunit' $costs) -or
+    (Test-TftPlayableChampionCost 7 'DA_BoardHelper' $costs) -or
+    (Test-TftPlayableChampionCost 6.5 'DA_FractionalCost' $costs) -or
+    (Test-TftPlayableChampionCost 7 'DA_Unverified' $costs)) { throw 'Extended champion cost must match the exact shop identity' }
+$lookup._metadata.release = 'rls-20.1.0.Shipping.pbe'
+try { Get-TftVerifiedExtendedShopCosts $lookup TFTSet20 '20.1' | Out-Null; throw 'Unverified extended catalog accepted' }
+catch { if ($_.Exception.Message -cnotlike 'PBE_LOOKUP_REJECTED*') { throw } }
 
 Write-Output 'Current-set champion membership regression passed.'

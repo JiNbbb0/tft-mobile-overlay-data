@@ -28,7 +28,8 @@ function New-TftMetaBoardIdentityUniverse {
 
 function Get-TftMetaBoardCandidates {
     param([object[]]$Rows, [ValidateSet('FINAL','EARLY')][string]$Kind,
-        [int]$Level, [double]$PlacementScale = 1, [hashtable]$PlayableIds, [hashtable]$IgnoredIds = @{})
+        [int]$Level, [double]$PlacementScale = 1, [hashtable]$PlayableIds, [hashtable]$IgnoredIds = @{},
+        [switch]$SkipUnverifiedVariants)
     if (-not [double]::IsFinite($PlacementScale) -or $PlacementScale -le 0) { throw 'Invalid board placement scale.' }
     $eligible = @(
         foreach ($row in @($Rows)) {
@@ -38,7 +39,10 @@ function Get-TftMetaBoardCandidates {
             if (-not $raw -or [int64]$row.count -le 0) { continue }
             $ids = @($raw.Split('&') | Where-Object { $_ })
             $unresolved = @($ids | Where-Object { -not $PlayableIds.ContainsKey($_) -and -not $IgnoredIds.ContainsKey($_) })
-            if ($unresolved.Count) { throw "Unresolved board champion identity: $($unresolved -join ',')" }
+            if ($unresolved.Count) {
+                if ($SkipUnverifiedVariants) { continue } # omit the entire row; never guess or repair its roster
+                throw "Unresolved board champion identity: $($unresolved -join ',')"
+            }
             $ids = @($ids | Where-Object { $PlayableIds.ContainsKey($_) })
             if (-not $ids.Count) { continue }
             # Real source boards can contain extra playable units (for example an

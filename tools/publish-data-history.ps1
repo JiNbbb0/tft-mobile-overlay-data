@@ -35,7 +35,26 @@ foreach ($required in @($catalogSource,$metaSource,$sourceManifest,$changeSummar
 if (-not (Test-Path -LiteralPath $imageSourceRoot -PathType Container)) { throw "Image source directory missing" }
 
 $catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $catalogSource | ConvertFrom-Json
+if ($catalog.PSObject.Properties['distributionPolicy'] -and $catalog.distributionPolicy -ceq 'PERSONAL_ONLY') {
+    throw 'Personal-use catalog cannot be published.'
+}
+. (Join-Path $PSScriptRoot 'patch-detection-policy.ps1')
+Assert-TftSetPatchAlignment -SetId ([string]$catalog.set.id) -Patch ([string]$catalog.set.tftPatch)
 $meta = Get-Content -Raw -Encoding UTF8 -LiteralPath $metaSource | ConvertFrom-Json
+if ($meta.PSObject.Properties['localCandidateOnly'] -and $meta.localCandidateOnly) { throw 'Local candidate cannot be published.' }
+if ($meta.PSObject.Properties['sourceProfile'] -and $meta.sourceProfile -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1') {
+    # New feed profile is deliberately restricted to an isolated local rehearsal
+    # until the real Android upgrade and external publication are verified.
+    $localStagePrefix = Join-Path $repositoryRoot 'build/catalog-first-rehearsals'
+    $localStagePrefix += [IO.Path]::DirectorySeparatorChar
+    if (-not $siteRoot.StartsWith($localStagePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+        -not $sourceRootResolved.StartsWith($localStagePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Official catalog-first release is limited to an isolated rehearsal.'
+    }
+    if ([string]$meta.clusterId -ceq '0' -and $MinimumAppVersionCode -lt (Get-TftRiotNoClusterMinimumAppVersionCode)) {
+        throw 'RIOT_CATALOG_FIRST_UNSUPPORTED_CLIENT'
+    }
+}
 if ($meta.PSObject.Properties['compositionRanks']) {
     & (Join-Path $PSScriptRoot 'validate-static-meta.ps1') -SnapshotPath $metaSource -CatalogPath $catalogSource
 }
@@ -52,6 +71,8 @@ $generatedAtUtc = ConvertTo-DataUtcTimestamp $meta.fetchedAtUtc
 if (-not $generatedAtUtc) { $generatedAtUtc = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") }
 $sourceTimestampUtc = if ($meta.PSObject.Properties['statsUpdatedEpochMs'] -and [int64]$meta.statsUpdatedEpochMs -gt 0) {
     [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$meta.statsUpdatedEpochMs).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ")
+} elseif ($meta.PSObject.Properties['sourceProfile'] -and $meta.sourceProfile -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1') {
+    ConvertTo-DataUtcTimestamp $meta.catalogSourceTimestampUtc
 } else {
     $generatedAtUtc
 }
@@ -423,11 +444,11 @@ $health = [pscustomobject][ordered]@{
     latestAvailableSourceQueryHash = $sourceQueryHash
 }
 $healthPath = Join-Path $stagingRoot "health.json"
+& (Join-Path $PSScriptRoot 'write-data-quality-status.ps1') -SiteDirectory $stagingRoot -SnapshotPath $metaSource -CatalogPath $catalogSource
 [IO.File]::WriteAllText($healthPath, (($health | ConvertTo-Json).Replace("`r`n", "`n") + "`n"), [Text.UTF8Encoding]::new($false))
 $health.fileCount = @(Get-ChildItem -LiteralPath $stagingRoot -File -Recurse).Count
 [IO.File]::WriteAllText($healthPath, (($health | ConvertTo-Json).Replace("`r`n", "`n") + "`n"), [Text.UTF8Encoding]::new($false))
 
-& (Join-Path $PSScriptRoot 'write-data-quality-status.ps1') -SiteDirectory $stagingRoot -SnapshotPath $metaSource -CatalogPath $catalogSource
 & (Join-Path $PSScriptRoot "validate-site.ps1") -SiteDirectory $stagingRoot
 
 $backupRoot = Join-Path $repositoryRoot "build/site-previous"

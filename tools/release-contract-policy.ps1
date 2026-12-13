@@ -1,5 +1,6 @@
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'statistics-scope-contract.ps1')
+. (Join-Path $PSScriptRoot 'riot-catalog-first-contract.ps1')
 
 $script:TftFeatureStates = @('READY', 'PARTIAL', 'COLLECTING', 'NOT_PROVIDED', 'UNAVAILABLE')
 $script:TftStableRequiredFeatures = @(
@@ -134,6 +135,11 @@ function Resolve-TftReleaseContract {
         }
     }
 
+    $sourceProfile = [string](Get-TftObjectProperty $Snapshot 'sourceProfile' '')
+    if ($sourceProfile -notin @('', 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1')) { throw 'Unsupported release source profile.' }
+    $riotCatalogFirst = $sourceProfile -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1'
+    if ($riotCatalogFirst) { Assert-TftRiotCatalogFirstEvidence -Catalog $Catalog -Snapshot $Snapshot -Manifest $SourceManifest }
+
     $champions = @((Get-TftObjectProperty $Catalog 'champions' @()))
     $traits = @((Get-TftObjectProperty $Catalog 'traits' @()))
     $items = @((Get-TftObjectProperty $Catalog 'items' @()))
@@ -150,6 +156,7 @@ function Resolve-TftReleaseContract {
     $augmentStatus = if ($universeSetMatches) { Resolve-TftUniverseStatus $augments @((Get-TftObjectProperty $sourceUniverse 'augmentIds' @())) } else { 'UNAVAILABLE' }
     $catalogStates = @($championStatus, $traitStatus, $itemStatus, $augmentStatus)
     $catalogReady = @($catalogStates | Where-Object { $_ -ne 'READY' }).Count -eq 0
+    if ($riotCatalogFirst -and -not $catalogReady) { throw 'Verified base catalog membership is incomplete.' }
 
     $compositions = @((Get-TftObjectProperty $Snapshot 'compositions' @()) | Where-Object { $_ -is [pscustomobject] })
     $targetCompositionCount = 0
@@ -174,12 +181,18 @@ function Resolve-TftReleaseContract {
 
     $championIds = @{}
     foreach ($champion in $champions) { $championIds[[string]$champion.id] = $true }
+    # Revalidating historical immutable manifests must reproduce their original
+    # contract. Only newly generated snapshots opt into early-board readiness.
+    $boardReadinessContract = [string](Get-TftObjectProperty $Snapshot 'levelBoardReadinessContract' '')
+    if ($boardReadinessContract -notin @('', 'INCLUDE_EARLY_V2')) { throw 'Unknown level-board readiness contract.' }
+    $includeEarlyBoards = $boardReadinessContract -ceq 'INCLUDE_EARLY_V2'
     $boardReadyCount = @($compositions | Where-Object {
         $finalBoard = Get-TftObjectProperty $_ 'finalBoard' $null
         $finalUnits = if ($finalBoard) { @((Get-TftObjectProperty $finalBoard 'units' @())) } else { @() }
         $finalSourceValid = $finalBoard -and [string](Get-TftObjectProperty $finalBoard 'source' '') -eq 'MetaTFT aggregate positioning'
         $finalUnitsValid = $finalUnits.Count -gt 0 -and @($finalUnits | Where-Object { -not $championIds.ContainsKey([string](Get-TftObjectProperty $_ 'id' '')) }).Count -eq 0
         $providedLevelBoards = @((Get-TftObjectProperty $_ 'levelBoards' @()))
+        if ($includeEarlyBoards) { $providedLevelBoards += @((Get-TftObjectProperty $_ 'earlyBoards' @())) }
         $invalidLevelBoards = @($providedLevelBoards | Where-Object {
             $boardSource = [string](Get-TftObjectProperty $_ 'source' '')
             $units = @((Get-TftObjectProperty $_ 'units' @()))
@@ -196,13 +209,24 @@ function Resolve-TftReleaseContract {
     }
 
     $levelBoardReadiness = [ordered]@{}
-    foreach ($level in 4..9) {
+    foreach ($level in 4..10) {
         $matchingBoards = @(
-            $compositions | ForEach-Object { @((Get-TftObjectProperty $_ 'levelBoards' @())) } | Where-Object {
+            $compositions | ForEach-Object {
+                @((Get-TftObjectProperty $_ 'levelBoards' @()))
+                if ($includeEarlyBoards) { @((Get-TftObjectProperty $_ 'earlyBoards' @())) }
+            } | Where-Object {
                 [int](Get-TftObjectProperty $_ 'level' 0) -eq $level -and
-                [string](Get-TftObjectProperty $_ 'source' '') -in @('MetaTFT early_options', 'MetaTFT options')
+                [string](Get-TftObjectProperty $_ 'source' '') -in @('MetaTFT early_options', 'MetaTFT options') -and
+                (-not $includeEarlyBoards -or (
+                    @((Get-TftObjectProperty $_ 'units' @())).Count -gt 0 -and
+                    @(@((Get-TftObjectProperty $_ 'units' @())) | Where-Object {
+                        -not $championIds.ContainsKey([string](Get-TftObjectProperty $_ 'id' ''))
+                    }).Count -eq 0
+                ))
             }
         )
+        # Lv10 is an additive field; keep older manifests unchanged if no source board exists.
+        if ($level -eq 10 -and $matchingBoards.Count -eq 0) { continue }
         $levelBoardReadiness["lv$level"] = if ($matchingBoards.Count -gt 0) {
             'READY'
         } elseif ($compositionStatus -eq 'READY') {
@@ -281,18 +305,20 @@ function Resolve-TftReleaseContract {
         'MetaTFT composition item builds',
         'MetaTFT composition details'
     )
-    $catalogSourcesReady = [bool]$sourceEvidenceVerified
+    $catalogSourcesReady = [bool]$sourceEvidenceVerified -or ($riotCatalogFirst -and $revision -ceq '0')
     $catalogSourceFailures = [Collections.Generic.List[string]]::new()
     if (-not $sourceEvidenceVerified) { $catalogSourceFailures.Add('cross-source-identity') }
     foreach ($name in $catalogSourceNames) {
+        if ($riotCatalogFirst) { break } # Independent official package verified above.
         if (-not (Test-TftSourceEntry -Sources $sources -Name $name -ExpectedSetId $setId -ExpectedPatch $patch -ExpectedRevision $revision)) {
             $catalogSourcesReady = $false
             $catalogSourceFailures.Add($name)
         }
     }
-    $stableSourcesReady = $catalogSourcesReady
+    $stableSourcesReady = $catalogSourcesReady -and -not $riotCatalogFirst
     $stableSourceFailures = [Collections.Generic.List[string]]::new()
     foreach ($name in $stableSourceNames) {
+        if ($riotCatalogFirst) { break } # No rich-source evidence is claimed by this lane.
         if (-not (Test-TftSourceEntry -Sources $sources -Name $name -ExpectedSetId $setId -ExpectedPatch $patch -ExpectedRevision $revision)) {
             $stableSourcesReady = $false
             $stableSourceFailures.Add($name)

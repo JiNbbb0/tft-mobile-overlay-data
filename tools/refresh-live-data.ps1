@@ -126,6 +126,7 @@ try {
         } catch { Write-Warning "Official patch index unavailable: $patchIndexUrl" }
     }
     $patch = Resolve-LatestTftPatch -Documents $patchDocuments
+    Assert-TftSetPatchAlignment -SetId $setId -Patch $patch
     foreach ($patchResponse in $patchResponses) {
         Write-SourceIdentityEvidence -Url ([string]$patchResponse.url) -ResponseText ([string]$patchResponse.text) -EvidenceKind 'RIOT_PATCH_AUTHORITY' -NativeClaims @{ patch=$patch }
     }
@@ -183,9 +184,7 @@ try {
     $lookupUrl = "https://data.metatft.com/lookups/$($setId)_latest_ja_jp.json"
     $lookupText = Get-WebText $lookupUrl
     $lookup = $lookupText | ConvertFrom-Json
-    if (-not $lookup._metadata -or [string]$lookup._metadata.set -ne $setId) {
-        throw "MetaTFT lookup does not match detected current set $setId"
-    }
+    Assert-TftLookupMatchesRelease -Lookup $lookup -SetId $setId -Patch $patch
     Write-SourceIdentityEvidence -Url $lookupUrl -ResponseText $lookupText -EvidenceKind 'RESPONSE_CURRENT_SET_MEMBERSHIP' -NativeClaims @{ setId=$setId }
     $lookupSetName = [string]$lookup._metadata.setName
     $setNameJa = Resolve-CurrentSetDisplayName -CommunityDragonName ([string]$setJa.name) -SetNumber $setNumber -MetaTftSetName $lookupSetName

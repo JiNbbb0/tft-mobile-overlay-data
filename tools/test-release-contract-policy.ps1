@@ -79,6 +79,23 @@ $stable = Resolve-TftReleaseContract -Catalog $catalog -Snapshot $snapshot -Sour
 Assert-Equal 'STABLE' $stable.releaseState 'Complete verified data was not stable.'
 Assert-Equal 'PASS' $stable.validationStatus 'Stable validation did not pass.'
 Assert-Equal 'COLLECTING' $stable.featureReadiness.compositionAugments 'Optional augment collection state was lost.'
+Assert-Equal $null $stable.levelBoardReadiness.PSObject.Properties['lv10'] 'Legacy manifest gained an unsupported level.'
+
+$newLevels = $snapshot | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+$newLevels.compositions[0] | Add-Member -NotePropertyName earlyBoards -NotePropertyValue @(
+    [pscustomobject]@{ level=4; source='MetaTFT early_options'; units=@([pscustomobject]@{ id='unit-a' }) }
+)
+$newLevels.compositions[0].levelBoards += [pscustomobject]@{ level=10; source='MetaTFT options'; units=@([pscustomobject]@{ id='unit-a' }) }
+$legacyLevelRelease = Resolve-TftReleaseContract -Catalog $catalog -Snapshot $newLevels -SourceManifest $sourceManifest
+Assert-Equal 'NOT_PROVIDED' $legacyLevelRelease.levelBoardReadiness.lv4 'Old immutable readiness was reinterpreted.'
+$newLevels | Add-Member -NotePropertyName levelBoardReadinessContract -NotePropertyValue 'INCLUDE_EARLY_V2'
+$newLevelRelease = Resolve-TftReleaseContract -Catalog $catalog -Snapshot $newLevels -SourceManifest $sourceManifest
+Assert-Equal 'READY' $newLevelRelease.levelBoardReadiness.lv4 'Source-backed early board was omitted from readiness.'
+Assert-Equal 'READY' $newLevelRelease.levelBoardReadiness.lv10 'Source-backed level ten was omitted from readiness.'
+$newLevels.compositions[0].earlyBoards[0].units[0].id = 'unit-from-old-set'
+$unsafeEarlyBoard = Resolve-TftReleaseContract -Catalog $catalog -Snapshot $newLevels -SourceManifest $sourceManifest
+Assert-Equal 'PARTIAL' $unsafeEarlyBoard.releaseState 'An invalid early board was certified stable.'
+Assert-Equal 'NOT_PROVIDED' $unsafeEarlyBoard.levelBoardReadiness.lv4 'Unverified early board was advertised as available.'
 
 $limitedSnapshot = $snapshot | ConvertTo-Json -Depth 20 | ConvertFrom-Json
 $limitedSnapshot.statisticsScope.effective = 'DIAMOND_PLUS_LIMITED'

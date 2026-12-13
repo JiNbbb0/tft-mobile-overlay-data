@@ -71,6 +71,8 @@ function Assert-ReferenceTables([object[]]$Tables, [string]$SetId, [string]$Patc
             @('READY','UNAVAILABLE') -cnotcontains $table.state -or -not ([string]$table.title).Trim() -or $table.title.Length -gt 120) { throw 'REFERENCE_TABLE_IDENTITY_INVALID' }
         if ($table.columns -isnot [Array] -or $table.rows -isnot [Array] -or @($table.columns).Count -notin 1..8 -or @($table.rows).Count -gt 500 -or
             $table.sourceName.Length -gt 200 -or $timestamp.Length -gt 80 -or $table.note.Length -gt 4000) { throw 'REFERENCE_TABLE_SIZE_INVALID' }
+        if ($table.PSObject.Properties['layout'] -and ($table.layout -cnotin @('GRID','REWARD') -or
+            ($table.layout -ceq 'REWARD' -and $table.columns.Count -notin 2..3))) { throw 'REFERENCE_TABLE_LAYOUT_INVALID' }
         if ($table.state -eq 'READY') {
             if (@($table.rows).Count -eq 0 -or -not ([string]$table.sourceName).Trim() -or $timestamp -cnotmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$' -or
                 -not [DateTimeOffset]::TryParse($timestamp, [ref]([DateTimeOffset]::MinValue))) {
@@ -86,6 +88,13 @@ function Assert-ReferenceTables([object[]]$Tables, [string]$SetId, [string]$Patc
         }
         foreach ($row in @($table.rows)) {
             if (-not ([string]$row.id).Trim() -or $row.id.Length -gt 160 -or $row.cells -isnot [Array] -or @($row.cells).Count -ne @($table.columns).Count) { throw 'REFERENCE_ROW_INVALID' }
+            if ($row.PSObject.Properties['iconKeys']) {
+                if ($row.iconKeys -isnot [array] -or $row.iconKeys.Count -gt 16 -or
+                    @($row.iconKeys | Sort-Object -CaseSensitive -Unique).Count -ne $row.iconKeys.Count -or
+                    @($row.iconKeys | Where-Object { $_ -cnotmatch '^(?:[A-Za-z0-9_.-]{1,120}|sym:(?:gold|component|completed|artifact|radiant|emblem|cost-[1-7]))$' }).Count) {
+                    throw 'REFERENCE_ROW_ICON_KEYS_INVALID'
+                }
+            }
             foreach ($cell in @($row.cells)) {
                 if (-not ([string]$cell).Trim() -or ([string]$cell).Length -gt 4000 -or [string]$cell -match '\uFFFD|@[A-Za-z][^@]*@') { throw 'REFERENCE_CELL_INVALID' }
             }

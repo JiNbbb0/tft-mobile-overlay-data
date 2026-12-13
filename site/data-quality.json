@@ -1,28 +1,28 @@
 {
   "schemaVersion": 2,
-  "generatedAtUtc": "2026-12-02T01:08:34Z",
-  "sourceUpdatedAtUtc": "2026-12-02T01:03:38Z",
-  "sourceCheckedAtUtc": "2026-12-02T01:06:54Z",
+  "generatedAtUtc": "2026-12-12T21:29:50Z",
+  "sourceUpdatedAtUtc": "2026-12-12T21:24:25Z",
+  "sourceCheckedAtUtc": "2026-12-12T21:29:48Z",
   "freshnessStatus": "FRESH",
   "freshnessPolicy": {
     "warningAfterSeconds": 21600,
     "criticalAfterSeconds": 86400
   },
-  "versionId": "tftset18-19.1-r426-md94e19f45d",
-  "latestStableVersionId": "tftset18-19.1-r426-md94e19f45d",
-  "latestAvailableVersionId": "tftset18-19.1-r426-md94e19f45d",
-  "setId": "TFTSet18",
-  "setNumber": 18,
-  "setName": "Enchanted Wilds",
+  "versionId": "tftset19-19.1-r430-mfaaad8adea",
+  "latestStableVersionId": "tftset18-18.7-r426-m3e9dcabe33",
+  "latestAvailableVersionId": "tftset19-19.1-r430-mfaaad8adea",
+  "setId": "TFTSet19",
+  "setNumber": 19,
+  "setName": "プリズムツアー",
   "patch": "19.1",
-  "revision": "426",
+  "revision": "430",
   "readiness": "META_COLLECTING",
-  "releaseState": "STABLE",
-  "validationStatus": "PASS",
-  "sourceAlignment": "VERIFIED",
-  "qualityState": "DEGRADED_OPTIONAL",
-  "userMessageJa": "主要データは利用できます。一部のおすすめ情報は収集中です。",
-  "userMessageEn": "Core data is ready. Some optional recommendations are still being collected.",
+  "releaseState": "PARTIAL",
+  "validationStatus": "PARTIAL_PASS",
+  "sourceAlignment": "PARTIAL",
+  "qualityState": "DEGRADED_CORE",
+  "userMessageJa": "先行版：現行セットの構成と基礎図鑑を表示。図鑑の一部詳細や構成別オーグメントは未提供です。",
+  "userMessageEn": "Early release: current-set compositions and base catalog are available. Some catalog details and composition-specific augments are not yet available.",
   "features": {
     "catalog": "READY",
     "champions": "READY",
@@ -32,31 +32,33 @@
     "compositions": "READY",
     "boards": "READY",
     "recommendedItems": "READY",
-    "compositionAugments": "PARTIAL"
+    "compositionAugments": "COLLECTING"
   },
   "levelBoardReadiness": {
-    "lv4": "NOT_PROVIDED",
-    "lv5": "NOT_PROVIDED",
-    "lv6": "NOT_PROVIDED",
+    "lv4": "READY",
+    "lv5": "READY",
+    "lv6": "READY",
     "lv7": "READY",
     "lv8": "READY",
-    "lv9": "READY"
+    "lv9": "READY",
+    "lv10": "READY"
   },
   "payloadSha256": {
-    "catalog": "3c23ee3f305a87f670a8c1b6e723c8eb7ecdd94b6333a79ed4424ef6fcc927d6",
-    "snapshot": "6393efb692e80b7bf756c8fa75ae855e930cfc6085be7cc91965b2f62c59ad10"
+    "catalog": "f14381b577c58e3b478dc58fbff1e593866005178b390a1159352e9b6142dbbb",
+    "snapshot": "dbfe1c0cd4fc381b4be04c823dcce49f99b348880a616d1e2a9476a88b147e74"
   },
   "counts": {
-    "champions": 65,
-    "traits": 35,
-    "items": 668,
-    "augments": 594,
+    "champions": 94,
+    "traits": 50,
+    "items": 171,
+    "augments": 345,
     "compositions": 18,
     "targetCompositions": 18,
-    "qualifiedSourceCompositions": 56,
-    "missingAugmentCompositions": 4
+    "qualifiedSourceCompositions": 52,
+    "missingAugmentCompositions": 18
   },
   "warnings": [
-    "COMPOSITION_AUGMENTS_COLLECTING"
+    "COMPOSITION_AUGMENTS_COLLECTING",
+    "SOURCE_ALIGNMENT_PARTIAL"
   ]
 }

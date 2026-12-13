@@ -41,4 +41,23 @@ if ($watchdog -notmatch "(?m)^\s{4}if: github.event_name != 'workflow_run' \|\| 
     throw 'Successful refreshes and no-op watchdog checks must not launch redundant verification jobs.'
 }
 
+$previousOffset = -1
+foreach ($phase in @('id: refresh','id: activate_catalog_first','id: compatibility','name: Validate complete site',
+        'name: Commit validated history only when changed','name: Verify publication matches the committed checkout',
+        'id: reconcile','name: Upload Pages artifact')) {
+    $phaseOffset = $refresh.IndexOf($phase, [StringComparison]::Ordinal)
+    if ($phaseOffset -le $previousOffset) { throw "Catalog-first activation bypassed a workflow gate: $phase" }
+    $previousOffset = $phaseOffset
+}
+if ($refresh -match 'write-data-quality-status\.ps1' -or
+    $refresh -notmatch "Test-Path -LiteralPath 'site/data-quality\.json' -PathType Leaf" -or
+    $refresh -notmatch 'git status --porcelain=v1 --untracked-files=all -- site source/current') {
+    throw 'A no-change run must keep bundle quality unchanged and reject uncommitted publication or source files.'
+}
+if ($refresh -notmatch "(?m)^\s{8}if: success\(\) && steps\.refresh\.outputs\.result == 'CATALOG_FIRST_STAGED'" -or
+    $refresh -notmatch "(?m)^\s{8}if: success\(\) && \(steps\.refresh\.outputs\.changed == 'true' \|\| steps\.activate_catalog_first\.outputs\.changed == 'true'\)" -or
+    $refresh -match "(?m)^\s{8}if: .*outputs\.result == 'SOURCE_NOT_READY'") {
+    throw 'Only a prepared, validated checkout may commit; a source-not-ready run is not verified.'
+}
+
 Write-Output 'Workflow concurrency/preflight policy passed: publication lock, change-time fixture tests, bounded watchdog jobs.'

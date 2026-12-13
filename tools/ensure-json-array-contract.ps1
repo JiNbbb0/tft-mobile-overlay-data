@@ -69,6 +69,12 @@ if ($metaText.Contains($newAugmentGate)) {
     Write-Utf8NoBom -Path $metaPath -Text $metaText
     Write-Output "Patched partial composition policy so missing augment tiers do not hide valid comps."
 } elseif (
+    $metaText.Contains('function Get-OptionalCompositionAugmentResults') -and
+    $metaText.Contains('$compAugmentProperty = $compAugmentResults.PSObject.Properties[[string]$composition.id]') -and
+    $metaText.Contains('preserving the source result without generic padding')
+) {
+    Write-Output 'Partial composition candidate policy uses the optional, validated per-composition results.'
+} elseif (
     $metaText.Contains('$compAugmentProperty = $compAugmentTiers.results.PSObject.Properties[[string]$composition.id]') -and
     $metaText.Contains('preserving the source result without generic padding')
 ) {
@@ -230,8 +236,11 @@ if ($metaText.Contains($newRecommendedBuild)) {
     Write-Utf8NoBom -Path $metaPath -Text $metaText
     Write-Output "Patched recommended overview item IDs to canonical catalog IDs."
 } elseif (
-    $metaText.Contains('$canonicalItemId = Resolve-CanonicalPublicationItemId -RawId ([string]$_)') -and
-    $metaText.Contains('itemName = [string]$canonicalItemMap[$canonicalItemId].nameJa')
+    ($metaText.Contains('$canonicalItemId = Resolve-CanonicalPublicationItemId -RawId ([string]$_)') -and
+     $metaText.Contains('itemName = [string]$canonicalItemMap[$canonicalItemId].nameJa')) -or
+    ($metaText.Contains('$ids = @($overviewBuildRow[0].buildName | Where-Object { $_ } |') -and
+     $metaText.Contains('ForEach-Object { Resolve-CanonicalPublicationItemId -RawId ([string]$_) })') -and
+     $metaText.Contains('itemId=$canonicalItemId; itemName=[string]$canonicalItemMap[$canonicalItemId].nameJa'))
 ) {
     Write-Output "Recommended overview item IDs use the fail-closed canonical publication resolver."
 } else {
@@ -265,7 +274,8 @@ $readiness = if (@($compositions).Count -eq 0) {
     'META_STABLE'
 }
 '@
-if ($metaText.Contains($newReadiness)) {
+$catalogFirstReadiness = $newReadiness.Replace('if (@($compositions).Count -eq 0)', 'if ($riotCandidate -or @($compositions).Count -eq 0)')
+if ($metaText.Contains($newReadiness) -or $metaText.Contains($catalogFirstReadiness)) {
     Write-Output "Composition metadata readiness policy already patched."
 } elseif ($metaText.Contains($oldReadiness)) {
     $metaText = $metaText.Replace($oldReadiness, $newReadiness)

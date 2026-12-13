@@ -11,11 +11,16 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 Add-Type -AssemblyName System.Net.Http
 . (Join-Path $PSScriptRoot 'catalog-image-policy.ps1')
+. (Join-Path $PSScriptRoot 'patch-detection-policy.ps1')
 . (Join-Path $PSScriptRoot 'normalize/Get-CurrentSetUniverse.ps1')
 . (Join-Path $PSScriptRoot 'normalize/Get-EmblemMappings.ps1')
 . (Join-Path $PSScriptRoot 'normalize/Resolve-SourceBackedArtifactDescription.ps1')
 . (Join-Path $PSScriptRoot 'raw-champion-fallback.ps1')
 . (Join-Path $PSScriptRoot 'optional-reference-tables.ps1')
+. (Join-Path $PSScriptRoot 'riot-item-patch-reference.ps1')
+. (Join-Path $PSScriptRoot 'riot-round-reference.ps1')
+. (Join-Path $PSScriptRoot 'riot-prismatic-quest-reference.ps1')
+. (Join-Path $PSScriptRoot 'champion-cost-policy.ps1')
 
 $RepositoryRoot = if ($RepositoryRootOverride) {
     [IO.Path]::GetFullPath($RepositoryRootOverride)
@@ -623,6 +628,8 @@ $dataDragonVersion = [string]@($versions)[0]
 $ja = Get-Json -Url $Sources.communityDragonJa
 $en = Get-Json -Url $Sources.communityDragonEn
 $metaTftLookup = Get-Json -Url $Sources.metaTftJapaneseLookup
+Assert-TftLookupMatchesRelease -Lookup $metaTftLookup -SetId $SetId -Patch $TftPatch
+$extendedShopCosts = Get-TftVerifiedExtendedShopCosts -Lookup $metaTftLookup -SetId $SetId -Patch $TftPatch
 $setJa = $ja.setData | Where-Object { $_.mutator -eq $SetId } | Select-Object -First 1
 $setEn = $en.setData | Where-Object { $_.mutator -eq $SetId } | Select-Object -First 1
 if (-not $setJa -or -not $setEn) { throw "Set $SetId was not found in CommunityDragon." }
@@ -643,7 +650,7 @@ $metaTftAugmentMap = @{}
 foreach ($entry in @($metaTftLookup.augments)) { if ($entry.apiName) { $metaTftAugmentMap[[string]$entry.apiName] = $entry } }
 $metaTftShopUnits = @(
     $metaTftLookup.units |
-        Where-Object { $_.shopUnit -eq $true -and [int]$_.cost -ge 1 -and [int]$_.cost -le 5 } |
+        Where-Object { $_.shopUnit -eq $true -and (Test-TftPlayableChampionCost $_.cost ([string]$_.apiName) $extendedShopCosts) } |
         Sort-Object cost, name
 )
 
@@ -655,14 +662,14 @@ $playableChampions = @(
             $name = Get-PropertyValue -Object $_ -Name 'name'
             $championTraits = Get-PropertyValue -Object $_ -Name 'traits'
             $apiName -and
-            $null -ne $cost -and [int]$cost -ge 1 -and [int]$cost -le 5 -and
+            (Test-TftPlayableChampionCost $cost $apiName $extendedShopCosts) -and
             $name -and @($championTraits | Where-Object { $_ }).Count -gt 0
         } |
         Sort-Object cost, name
 )
 $rawChampionFallbackUsed = $false
 if ($playableChampions.Count -lt 40) {
-    $playableChampions = @(Get-RawSetChampions -SetNumber $SetNumber -SetJa $setJa -SetEn $setEn)
+    $playableChampions = @(Get-RawSetChampions -SetNumber $SetNumber -SetJa $setJa -SetEn $setEn -ExtendedCosts $extendedShopCosts)
     $rawChampionFallbackUsed = $true
     $Sources['communityDragonRawMap22'] = 'https://raw.communitydragon.org/latest/game/data/maps/shipping/map22/map22.bin.json'
     $Sources['communityDragonJaStringTable'] = 'https://raw.communitydragon.org/latest/game/ja_jp/data/menu/en_us/tft.stringtable.json'
@@ -962,6 +969,11 @@ $expectedAugmentIds = @(
     }
 )
 
+$officialStandardVersion = ''
+$observeOfficialReference = {
+    param($Url, $Text)
+    Write-SourceObservation -Url $Url -Text $Text
+}
 $catalog = [pscustomobject][ordered]@{
     schemaVersion = 1
     fetchedAtUtc = $FetchedAtUtc
@@ -989,13 +1001,20 @@ $catalog = [pscustomobject][ordered]@{
     items = @($items)
     augments = @($augments)
     systemData = [ordered]@{
-        referenceTables = @(Get-OptionalReferenceTables -RepositoryRoot $RepositoryRoot -SetId $SetId -Patch $TftPatch -JapaneseItems $jaItemMap -CurrentSetData $setJa)
+        referenceTables = @(
+            Get-OptionalReferenceTables -RepositoryRoot $RepositoryRoot -SetId $SetId -Patch $TftPatch -JapaneseItems $jaItemMap -CurrentSetData $setJa
+            Get-RiotItemPatchReference -RepositoryRoot $RepositoryRoot -SetId $SetId -Patch $TftPatch -Items @($items)
+            Get-TftCurrentRiotRoundReference -SetId $SetId -Patch $TftPatch -Versions $versions `
+                -Observe $observeOfficialReference -VerifiedStandardVersion ([ref]$officialStandardVersion)
+        )
         shopOdds = @()
         experienceTable = @()
         stageDefinitions = @()
         status = "公式またはCommunityDragonの統一構造から未取得"
     }
 }
+$catalog.systemData.referenceTables += @(Get-TftCurrentRiotPrismaticQuestReference -RepositoryRoot $RepositoryRoot `
+    -Catalog $catalog -VerifiedStandardVersion $officialStandardVersion -Observe $observeOfficialReference)
 
 $json = $catalog | ConvertTo-Json -Depth 30
 [IO.File]::WriteAllText($CatalogPath, ($json.Replace("`r`n", "`n") + "`n"), [Text.UTF8Encoding]::new($false))

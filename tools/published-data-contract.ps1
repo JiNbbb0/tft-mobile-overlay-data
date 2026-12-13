@@ -13,10 +13,11 @@ function Convert-TftUtcTimestamp($Value) {
         [Globalization.DateTimeStyles]::AssumeUniversal).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 }
 
-function Get-TftPublishedDataInputs([string]$SiteRoot) {
+function Get-TftPublishedDataInputs([string]$SiteRoot, [ValidateSet('Available','Stable')][string]$Pointer = 'Available') {
     $SiteRoot = [IO.Path]::GetFullPath($SiteRoot)
     $index = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $SiteRoot 'data-index.json') | ConvertFrom-Json
-    $availableId = if ($index.PSObject.Properties['latestAvailableVersionId']) { [string]$index.latestAvailableVersionId } else { [string]$index.latestVersionId }
+    $pointerKey = if ($Pointer -eq 'Stable') { 'latestStableVersionId' } else { 'latestAvailableVersionId' }
+    $availableId = if ($index.PSObject.Properties[$pointerKey]) { [string]$index.$pointerKey } else { [string]$index.latestVersionId }
     $versions = @($index.versions | Where-Object { [string]$_.id -ceq $availableId })
     if ($versions.Count -ne 1 -or $availableId -cnotmatch '^[a-z0-9][a-z0-9._-]*$' -or $availableId.Contains('..')) { throw 'Published available identity is missing, duplicated, or unsafe.' }
     $version = $versions[0]

@@ -2,6 +2,7 @@
     [string]$SnapshotPath = "source/current/tft_static_snapshot.json",
     [string]$CatalogPath = "source/current/tft/tft_catalog.json",
     [string]$RankId = 'DIAMOND_PLUS',
+    [switch]$AllowRiotCatalogCandidate,
     [AllowNull()]$SnapshotObject = $null,
     [hashtable]$AssetFileMap = @{}
 )
@@ -35,12 +36,22 @@ if (-not (Test-Path -LiteralPath $resolvedCatalog)) {
 
 $snapshot = if ($null -ne $SnapshotObject) { $SnapshotObject } else { Get-Content -Raw -Encoding UTF8 -LiteralPath $resolvedSnapshot | ConvertFrom-Json }
 $catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $resolvedCatalog | ConvertFrom-Json
+$previewOnly = [bool]($snapshot.PSObject.Properties['localCandidateOnly'] -and $snapshot.localCandidateOnly -eq $true)
+$catalogFirstRanked = [bool]($snapshot.PSObject.Properties['sourceProfile'] -and $snapshot.sourceProfile -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1')
+$riotCandidate = $previewOnly -or $catalogFirstRanked
+if ($riotCandidate -and (($previewOnly -and -not $AllowRiotCatalogCandidate) -or
+        -not $catalog.PSObject.Properties['sourceUniverse'] -or
+        $catalog.sourceUniverse.evidenceKind -cne 'RIOT_DATA_DRAGON_CURRENT_SET' -or
+        $snapshot.readiness -ne 'META_COLLECTING' -or
+        $snapshot.sources.riotDataDragon -cne $catalog.sources.riotDataDragonJa)) {
+    throw 'Official-base snapshot is for explicit local candidate validation only.'
+}
 if ([string]$snapshot.setId -cne [string]$catalog.set.id) { throw 'Snapshot/catalog set mismatch' }
 Assert-TftTeamPlannerCodes -Snapshot $snapshot
 Assert-CompositionRanks -Snapshot $snapshot -Patch ([string]$catalog.set.tftPatch)
 if ($snapshot.PSObject.Properties['compositionRanks']) {
     foreach ($rankDataset in @($snapshot.compositionRanks.datasets)) {
-        & $PSCommandPath -SnapshotObject $rankDataset.snapshot -CatalogPath $resolvedCatalog -RankId ([string]$rankDataset.rankId) -AssetFileMap $AssetFileMap
+        & $PSCommandPath -SnapshotObject $rankDataset.snapshot -CatalogPath $resolvedCatalog -RankId ([string]$rankDataset.rankId) -AssetFileMap $AssetFileMap -AllowRiotCatalogCandidate:$AllowRiotCatalogCandidate
     }
 }
 $assetRoot = Split-Path -Parent (Split-Path -Parent $resolvedCatalog)
@@ -60,7 +71,7 @@ if (-not $snapshot.setId) { throw "Missing setId" }
 if (-not $snapshot.sources.compositionItemBuilds) { throw "Missing composition item source" }
 if (-not $snapshot.sources.compositionDetails) { throw "Missing composition details source" }
 if (-not $snapshot.sources.compositionAugmentTiers) { throw "Missing composition augment source" }
-if ([int]$snapshot.schemaVersion -ge 5 -and -not $snapshot.sources.metaTftJapaneseLookup) { throw "Missing MetaTFT Japanese lookup source" }
+if ([int]$snapshot.schemaVersion -ge 5 -and -not $riotCandidate -and -not $snapshot.sources.metaTftJapaneseLookup) { throw "Missing MetaTFT Japanese lookup source" }
 if ([int]$snapshot.itemStatBasis.buildSize -ne 3) { throw "Unexpected static meta build size" }
 if ([string]$snapshot.itemStatBasis.compositionRankingSource -ne 'MetaTFT comp_details itemNames' -or
     [string]$snapshot.itemStatBasis.compositionRankingMetric -ne 'adoptionRate' -or
@@ -114,7 +125,7 @@ foreach ($sourceName in @('unitStatistics','itemStatistics','traitStatistics','u
 $catalogStatIds = @{}
 foreach ($kind in @('units','items','traits')) {
     $rows = @($catalogStats.$kind)
-    if ($rows.Count -eq 0) { throw "Catalog statistics category is empty: $kind" }
+    if ($rows.Count -eq 0 -and (-not $riotCandidate -or $kind -ne 'items')) { throw "Catalog statistics category is empty: $kind" }
     $seen = @{}
     foreach ($row in $rows) {
         $id = [string]$row.id
@@ -156,6 +167,9 @@ foreach ($composition in $compositions) {
     if (-not $composition.id -or -not $title) { throw "Composition identity missing" }
     if ([int]$snapshot.schemaVersion -ge 5 -and (-not $composition.titleKey -or -not $composition.titleSource)) {
         throw "Composition title provenance missing: $($composition.id)"
+    }
+    if ($riotCandidate -and $composition.titleSource -cne 'MetaTFT comps_data title localized with Riot Data Dragon') {
+        throw "Missing official candidate title provenance: $($composition.id)"
     }
     if ($composition.tier -notin @('OP', 'S', 'A', 'B', 'C', 'D')) { throw "Invalid composition tier: $($composition.id)/$($composition.tier)" }
     if ([double]$composition.averagePlacement -lt 1 -or [double]$composition.averagePlacement -gt 8) {
@@ -276,8 +290,8 @@ foreach ($composition in $compositions) {
         }
     }
     $levels = @($composition.levelBoards | ForEach-Object { [int]$_.level } | Sort-Object -Unique)
-    if (@($levels | Where-Object { $_ -lt 4 -or $_ -gt 9 }).Count -gt 0) {
-        throw "Composition level board is outside Lv4-Lv9: $($composition.id) [$($levels -join ',')]"
+    if (@($levels | Where-Object { $_ -lt 4 -or $_ -gt 10 }).Count -gt 0) {
+        throw "Composition level board is outside Lv4-Lv10: $($composition.id) [$($levels -join ',')]"
     }
     foreach ($level in $levels) {
         $placements = @($composition.levelBoards | Where-Object { [int]$_.level -eq $level } | ForEach-Object { [double]$_.averagePlacement })

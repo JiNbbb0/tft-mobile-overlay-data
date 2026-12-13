@@ -5,8 +5,22 @@ Set-StrictMode -Version Latest
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $snapshotPath = Join-Path $repositoryRoot 'source/current/tft_static_snapshot.json'
 $snapshot = Get-Content -Raw -Encoding UTF8 -LiteralPath $snapshotPath | ConvertFrom-Json
-$stats = $snapshot.catalogStatistics
 $scope = Get-TftStatisticsScopeContract
+$preview = $snapshot.PSObject.Properties['sourceProfile'] -and $snapshot.sourceProfile -ceq 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1'
+if ($preview) {
+    . (Join-Path $PSScriptRoot 'published-data-contract.ps1')
+    $published = Get-TftPublishedDataInputs (Join-Path $repositoryRoot 'site')
+    if ($published.version.releaseState -cne 'PARTIAL' -or $published.version.validationStatus -cne 'PARTIAL_PASS' -or
+        $published.payloads['tft_static_snapshot.json'].sha256 -ine (Get-FileHash -LiteralPath $snapshotPath).Hash) {
+        throw 'Only the verified partial bundle can omit optional catalog statistics.'
+    }
+    if ($published.version.readiness -ceq 'CATALOG_READY') {
+        if ($snapshot.PSObject.Properties['catalogStatistics']) { throw 'A catalog-only preview must not claim catalog statistics.' }
+        Write-Output 'Catalog statistics contract: PASS verified catalog-only preview; no statistics claimed.'
+        return
+    }
+}
+$stats = $snapshot.catalogStatistics
 
 if (-not $stats) { throw 'Catalog statistics are required.' }
 if ([string]$stats.scope.patch -ne 'current' -or [int]$stats.scope.days -ne 3) {
@@ -17,8 +31,9 @@ if ([string]$stats.scope.rank -ne [string]$scope.preferredRankFilter -or [string
 }
 
 foreach ($category in @('units', 'items', 'traits')) {
+    if ($stats.$category -isnot [array]) { throw "Invalid catalog statistics collection: $category" }
     $records = @($stats.$category)
-    if ($records.Count -eq 0) { throw "Catalog statistics category is empty: $category" }
+    if ($records.Count -eq 0 -and -not $preview) { throw "Catalog statistics category is empty: $category" }
     $ids = @($records | ForEach-Object { [string]$_.id })
     if (@($ids | Group-Object | Where-Object Count -gt 1).Count -gt 0) { throw "Duplicate catalog statistics IDs: $category" }
     foreach ($record in $records) {
@@ -38,12 +53,18 @@ if (@($publishedItemIds | Where-Object { $_ -in $excludedItemIds }).Count -gt 0)
     throw 'An unresolved MetaTFT item was published instead of failing closed.'
 }
 
+$fingerprintCategory = @('units','items','traits') | Where-Object { $stats.$_.Count -gt 0 } | Select-Object -First 1
+if (-not $fingerprintCategory) {
+    Write-Output 'Catalog statistics contract: PASS verified partial preview; all optional statistics omitted.'
+    return
+}
 $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ("tft-catalog-statistics-contract-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $temporaryRoot | Out-Null
 try {
     $changedPath = Join-Path $temporaryRoot 'changed.json'
     $originalFingerprint = & (Join-Path $PSScriptRoot 'get-meta-fingerprint.ps1') -SnapshotPath $snapshotPath
-    $snapshot.catalogStatistics.units[0].averagePlacement = [double]$snapshot.catalogStatistics.units[0].averagePlacement + 0.001
+    $record = $snapshot.catalogStatistics.$fingerprintCategory[0]
+    $record.averagePlacement = [double]$record.averagePlacement + 0.001
     [IO.File]::WriteAllText($changedPath, (($snapshot | ConvertTo-Json -Depth 100).Replace("`r`n", "`n") + "`n"), [Text.UTF8Encoding]::new($false))
     $changedFingerprint = & (Join-Path $PSScriptRoot 'get-meta-fingerprint.ps1') -SnapshotPath $changedPath
     if ($originalFingerprint -eq $changedFingerprint) { throw 'Catalog statistic changes must change the publication fingerprint.' }

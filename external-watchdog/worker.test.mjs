@@ -495,5 +495,8 @@ for (const mode of ["cold", "tampered", "rotated", "identity", "expired", "rejec
 });
 test("source proof step cannot run for SOURCE_NOT_READY", async () => {
   const text = await readFile(new URL("../.github/workflows/refresh-tft-data.yml", import.meta.url), "utf8");
-  assert.match(text, /name: "Source verified: \$\{\{ steps\.refresh\.outputs\.detected_version \}\}"\s+if: success\(\) && \(steps\.refresh\.outputs\.result == 'NO_CHANGE' \|\| steps\.refresh\.outputs\.result == 'PUBLISHED'\)/);
+  const step = text.match(/name: "Source verified: \$\{\{ steps\.refresh\.outputs\.detected_version \}\}"\s+if: ([^\r\n]+)/);
+  assert.ok(step, "the source proof step must exist");
+  assert.equal(step[1], "success() && (steps.refresh.outputs.result == 'NO_CHANGE' || steps.refresh.outputs.result == 'PUBLISHED' || steps.refresh.outputs.result == 'CATALOG_FIRST_NO_CHANGE' || steps.activate_catalog_first.outputs.changed == 'true')");
+  assert.match(text, /if \(\$env:VERIFIED_VERSION -cne \$available\) \{ throw /);
 });

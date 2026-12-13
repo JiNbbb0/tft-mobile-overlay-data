@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-13T15:51:46Z
-- From: tftset19-19.1-r430-m5a5f7b905b
+- Generated: 2026-12-13T16:06:50Z
+- From: tftset19-19.1-r430-m9d95cb2604
 - To: TFTSet19 / patch 19.1 / revision 430
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -14,17 +14,17 @@
 | Images | 660 | 660 | - | - | 0 delta |
 
 - Tier changes: 0
-- Average-placement changes: 18
+- Average-placement changes: 15
 - Missing names/descriptions/images: 0 / 315 / 0
 ## Composition ranks
 
 | Rank | Previous | Current | Added | Removed | Changed |
 |---|---:|---:|---:|---:|---:|
-| CHALLENGER | 18 | 18 | 1 | 1 | 5 |
+| CHALLENGER | 18 | 18 | 0 | 0 | 10 |
 | DIAMOND_PLUS | 18 | 18 | 0 | 0 | 18 |
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |
-| GRANDMASTER_PLUS | 18 | 18 | 0 | 0 | 14 |
-| MASTER_PLUS | 18 | 18 | 0 | 0 | 16 |
-| PLATINUM_PLUS | 18 | 18 | 0 | 0 | 18 |
+| GRANDMASTER_PLUS | 18 | 18 | 1 | 1 | 11 |
+| MASTER_PLUS | 18 | 18 | 1 | 1 | 14 |
+| PLATINUM_PLUS | 18 | 18 | 1 | 1 | 17 |
 

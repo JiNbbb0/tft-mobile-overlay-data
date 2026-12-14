@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-14T05:06:46Z
-- From: tftset19-19.1-r430-m0faa13ea97
+- Generated: 2026-12-14T06:06:42Z
+- From: tftset19-19.1-r430-m30304b45c5
 - To: TFTSet19 / patch 19.1 / revision 430
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -20,11 +20,11 @@
 
 | Rank | Previous | Current | Added | Removed | Changed |
 |---|---:|---:|---:|---:|---:|
-| CHALLENGER | 18 | 18 | 1 | 1 | 6 |
+| CHALLENGER | 18 | 18 | 1 | 1 | 7 |
 | DIAMOND_PLUS | 18 | 18 | 0 | 0 | 18 |
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |
-| GRANDMASTER_PLUS | 18 | 18 | 1 | 1 | 14 |
+| GRANDMASTER_PLUS | 18 | 18 | 1 | 1 | 10 |
 | MASTER_PLUS | 18 | 18 | 1 | 1 | 15 |
 | PLATINUM_PLUS | 18 | 18 | 0 | 0 | 18 |
 

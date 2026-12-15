@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-15T10:36:37Z
-- From: tftset19-19.1-r430-m2c1d8acc76
+- Generated: 2026-12-15T11:36:35Z
+- From: tftset19-19.1-r430-m6ed510ba55
 - To: TFTSet19 / patch 19.1 / revision 430
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -25,6 +25,6 @@
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GRANDMASTER_PLUS | 18 | 18 | 1 | 1 | 17 |
-| MASTER_PLUS | 18 | 18 | 1 | 1 | 17 |
+| MASTER_PLUS | 18 | 18 | 0 | 0 | 18 |
 | PLATINUM_PLUS | 18 | 18 | 0 | 0 | 18 |
 

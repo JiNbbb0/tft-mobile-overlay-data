@@ -1,0 +1,763 @@
+{
+  "schemaVersion": 2,
+  "sourceProfile": "RIOT_DATA_DRAGON_CATALOG_FIRST_V1",
+  "generatedAt": "2026-12-16T08:21:14.3232058Z",
+  "setId": "TFTSet19",
+  "patch": "19.2",
+  "revisionId": "431",
+  "coherenceStatus": "VERIFIED",
+  "sourceEvidence": {
+    "set": {
+      "value": "TFTSet19",
+      "status": "CROSS_SOURCE_VERIFIED"
+    },
+    "patch": {
+      "value": "19.2",
+      "status": "AUTHORITY_VERIFIED"
+    },
+    "revision": {
+      "value": "431",
+      "status": "AUTHORITY_VERIFIED"
+    }
+  },
+  "sources": [
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/realms/jp.json",
+      "responseHash": "63225ccfaa66cae1b321ea69aad1320704135a74791b79a78adce25ebca0dc62",
+      "fetchedAt": "2026-12-16T08:17:56.855717Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {
+        "dd": "16.24.1",
+        "v": "16.24.1",
+        "l": "ja_JP",
+        "cdn": "https://ddragon.leagueoflegends.com/cdn"
+      }
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/api/versions.json",
+      "responseHash": "fe8d5a851924f3f2f23a4d06917a646a9b8ad4d949fbc3d8b5c60837691d87dc",
+      "fetchedAt": "2026-12-16T08:17:56.8716975Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {
+        "listedVersion": "16.24.1"
+      }
+    },
+    {
+      "sourceUrl": "https://teamfighttactics.leagueoflegends.com/ja-jp/news/game-updates/teamfight-tactics-patch-19-2/",
+      "responseHash": "4eaa27c46b805ab8fd4670d74fa386e32079645f736090f75c8020a085a94840",
+      "fetchedAt": "2026-12-16T08:17:56.9923471Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {
+        "patch": "19.2"
+      }
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ja_JP/tft-stage-round-data.json",
+      "responseHash": "194d1459d8046f907e2079550ebff76c85205bc223e3eb3f338368c7ec607561",
+      "fetchedAt": "2026-12-16T08:17:57.1169195Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {
+        "mode": "Standard19",
+        "version": "16.24.1",
+        "sourceUpdatedAtUtc": "2026-12-15T21:29:50Z"
+      }
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ja_JP/tft-champion.json",
+      "responseHash": "54390a41c9608035b9087847fadedb3659f6568250571a19f2dd68a2c3caced1",
+      "fetchedAt": "2026-12-16T08:17:57.1458415Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-champion.json",
+      "responseHash": "66c547d619290d5306d767fdf8c266873d1359fea9ec6c01c337aa313f29bf4f",
+      "fetchedAt": "2026-12-16T08:17:57.1615523Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ja_JP/tft-trait.json",
+      "responseHash": "26113fcfa12e46f16303f0e359ae2553eb58fb65be0c4df1e10729b4660e703c",
+      "fetchedAt": "2026-12-16T08:17:57.4536556Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-trait.json",
+      "responseHash": "0f8886fd2209eb1219e67df793f7fcb8fa585b41e8d85433fe2ba6d3ccf3e439",
+      "fetchedAt": "2026-12-16T08:17:57.4671225Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ja_JP/tft-item.json",
+      "responseHash": "4143674ec4876a85d054f1980b4e1265b3aebf7680cb985ee47c7b751b0335fc",
+      "fetchedAt": "2026-12-16T08:17:57.4941877Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-item.json",
+      "responseHash": "d78c80e49edcd1fc5fdf63858ea0ee0fceeec7ff1d638bca7c4683b514e0f5a9",
+      "fetchedAt": "2026-12-16T08:17:57.5107526Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ja_JP/tft-augments.json",
+      "responseHash": "a29f485b3bf39efb29bb3966d8b1f559e9dfddcec473bddc2f4ea99b383efbf8",
+      "fetchedAt": "2026-12-16T08:17:57.5402804Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-augments.json",
+      "responseHash": "b8abe63eccececcb9160289f4e43ebf0102d75ec339917fe115e18831d9ece35",
+      "fetchedAt": "2026-12-16T08:17:57.5568945Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/ja_JP/tft-unlockable.json",
+      "responseHash": "5a2a8f4680bbff7d41daa9dd4a7dc914eac9746de5abc97da7bb9d53965e31ec",
+      "fetchedAt": "2026-12-16T08:17:57.7695479Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/tft-unlockable.json",
+      "responseHash": "407bd303d40f78991858a0a29ac5d015763559b12d27581a4b7207d0379b28e6",
+      "fetchedAt": "2026-12-16T08:17:57.782979Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {}
+    },
+    {
+      "sourceUrl": "https://teamfighttactics.leagueoflegends.com/ja-jp/news/tags/patch-notes/",
+      "responseHash": "a33f9e7260ec47e8317d18ba6708d4d9d18d3c28a8a2b0cd60983c1289cabc81",
+      "fetchedAt": "2026-12-16T08:21:14.3232058Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {
+        "patch": "19.2"
+      }
+    },
+    {
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/latest_cluster_info",
+      "responseHash": "05e6346ab628f8d3b348733376619f3957a5869a74aa0f8e45cd5453dbf786e5",
+      "fetchedAt": "2026-12-16T08:21:14.3232058Z",
+      "hashBasis": "source-response",
+      "verdict": "VERIFIED",
+      "nativeClaims": {
+        "setId": "TFTSet19",
+        "revisionId": "431",
+        "state": "published"
+      }
+    }
+  ],
+  "rankProofs": [
+    {
+      "rankId": "DIAMOND_PLUS",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER,DIAMOND,GRANDMASTER,MASTER&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "b9e05646a2b2b29d537d2deb1f18252e9d1d1c82f5213834ce204dde9b224953",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409085196,
+      "games": 42608.0,
+      "compositions": [
+        {
+          "id": "431010",
+          "sampleCount": 1927
+        },
+        {
+          "id": "431005",
+          "sampleCount": 2464
+        },
+        {
+          "id": "431001",
+          "sampleCount": 411
+        },
+        {
+          "id": "431032",
+          "sampleCount": 865
+        },
+        {
+          "id": "431013",
+          "sampleCount": 3273
+        },
+        {
+          "id": "431022",
+          "sampleCount": 1237
+        },
+        {
+          "id": "431029",
+          "sampleCount": 78
+        },
+        {
+          "id": "431026",
+          "sampleCount": 407
+        },
+        {
+          "id": "431028",
+          "sampleCount": 76
+        },
+        {
+          "id": "431015",
+          "sampleCount": 707
+        },
+        {
+          "id": "431011",
+          "sampleCount": 1943
+        },
+        {
+          "id": "431007",
+          "sampleCount": 3194
+        },
+        {
+          "id": "431000",
+          "sampleCount": 1183
+        },
+        {
+          "id": "431009",
+          "sampleCount": 2809
+        },
+        {
+          "id": "431044",
+          "sampleCount": 351
+        },
+        {
+          "id": "431021",
+          "sampleCount": 544
+        },
+        {
+          "id": "431034",
+          "sampleCount": 2120
+        },
+        {
+          "id": "431008",
+          "sampleCount": 560
+        }
+      ]
+    },
+    {
+      "rankId": "GOLD_PLUS",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER,DIAMOND,EMERALD,GOLD,GRANDMASTER,MASTER,PLATINUM&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "de2da2bbef70577b020dd0c7a884b02f3ae6c34f5d7909dad4415ab6fc509b09",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409128264,
+      "games": 642650.0,
+      "compositions": [
+        {
+          "id": "431000",
+          "sampleCount": 20587
+        },
+        {
+          "id": "431010",
+          "sampleCount": 25785
+        },
+        {
+          "id": "431003",
+          "sampleCount": 856
+        },
+        {
+          "id": "431005",
+          "sampleCount": 39597
+        },
+        {
+          "id": "431008",
+          "sampleCount": 10407
+        },
+        {
+          "id": "431022",
+          "sampleCount": 20820
+        },
+        {
+          "id": "431006",
+          "sampleCount": 6740
+        },
+        {
+          "id": "431011",
+          "sampleCount": 12870
+        },
+        {
+          "id": "431001",
+          "sampleCount": 13569
+        },
+        {
+          "id": "431030",
+          "sampleCount": 1198
+        },
+        {
+          "id": "431013",
+          "sampleCount": 27833
+        },
+        {
+          "id": "431009",
+          "sampleCount": 25478
+        },
+        {
+          "id": "431017",
+          "sampleCount": 13774
+        },
+        {
+          "id": "431026",
+          "sampleCount": 6055
+        },
+        {
+          "id": "431002",
+          "sampleCount": 3556
+        },
+        {
+          "id": "431028",
+          "sampleCount": 2034
+        },
+        {
+          "id": "431007",
+          "sampleCount": 30217
+        },
+        {
+          "id": "431004",
+          "sampleCount": 50875
+        }
+      ]
+    },
+    {
+      "rankId": "PLATINUM_PLUS",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "7e02377c87c16905c89140eabd86b370570d93d5f88b42cd707eb2812c4da190",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409153765,
+      "games": 378824.0,
+      "compositions": [
+        {
+          "id": "431010",
+          "sampleCount": 15572
+        },
+        {
+          "id": "431003",
+          "sampleCount": 486
+        },
+        {
+          "id": "431000",
+          "sampleCount": 12312
+        },
+        {
+          "id": "431005",
+          "sampleCount": 22234
+        },
+        {
+          "id": "431011",
+          "sampleCount": 10178
+        },
+        {
+          "id": "431022",
+          "sampleCount": 12067
+        },
+        {
+          "id": "431008",
+          "sampleCount": 5816
+        },
+        {
+          "id": "431013",
+          "sampleCount": 20050
+        },
+        {
+          "id": "431029",
+          "sampleCount": 946
+        },
+        {
+          "id": "431001",
+          "sampleCount": 7142
+        },
+        {
+          "id": "431007",
+          "sampleCount": 20475
+        },
+        {
+          "id": "431026",
+          "sampleCount": 3611
+        },
+        {
+          "id": "431002",
+          "sampleCount": 2310
+        },
+        {
+          "id": "431009",
+          "sampleCount": 18543
+        },
+        {
+          "id": "431017",
+          "sampleCount": 7377
+        },
+        {
+          "id": "431006",
+          "sampleCount": 4345
+        },
+        {
+          "id": "431028",
+          "sampleCount": 980
+        },
+        {
+          "id": "431030",
+          "sampleCount": 574
+        }
+      ]
+    },
+    {
+      "rankId": "EMERALD_PLUS",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "565b7ef5647b1d05542d9854e9b24f4a559770f08b6bd27ef290f0fd83fbd6f8",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409174979,
+      "games": 148880.0,
+      "compositions": [
+        {
+          "id": "431010",
+          "sampleCount": 6233
+        },
+        {
+          "id": "431005",
+          "sampleCount": 8464
+        },
+        {
+          "id": "431000",
+          "sampleCount": 4594
+        },
+        {
+          "id": "431001",
+          "sampleCount": 2140
+        },
+        {
+          "id": "431013",
+          "sampleCount": 9898
+        },
+        {
+          "id": "431022",
+          "sampleCount": 4474
+        },
+        {
+          "id": "431029",
+          "sampleCount": 313
+        },
+        {
+          "id": "431011",
+          "sampleCount": 5538
+        },
+        {
+          "id": "431032",
+          "sampleCount": 3612
+        },
+        {
+          "id": "431008",
+          "sampleCount": 2062
+        },
+        {
+          "id": "431017",
+          "sampleCount": 2219
+        },
+        {
+          "id": "431007",
+          "sampleCount": 9599
+        },
+        {
+          "id": "431026",
+          "sampleCount": 1394
+        },
+        {
+          "id": "431009",
+          "sampleCount": 8923
+        },
+        {
+          "id": "431002",
+          "sampleCount": 995
+        },
+        {
+          "id": "431028",
+          "sampleCount": 297
+        },
+        {
+          "id": "431025",
+          "sampleCount": 6292
+        },
+        {
+          "id": "431006",
+          "sampleCount": 1974
+        }
+      ]
+    },
+    {
+      "rankId": "MASTER_PLUS",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER,GRANDMASTER,MASTER&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "4d8ef5df6b94c8b2b494ab99f73b006a8ebca6932901c5e224c6141547a04593",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409196738,
+      "games": 10504.0,
+      "compositions": [
+        {
+          "id": "431001",
+          "sampleCount": 84
+        },
+        {
+          "id": "431010",
+          "sampleCount": 534
+        },
+        {
+          "id": "431005",
+          "sampleCount": 589
+        },
+        {
+          "id": "431048",
+          "sampleCount": 18
+        },
+        {
+          "id": "431062",
+          "sampleCount": 26
+        },
+        {
+          "id": "431032",
+          "sampleCount": 189
+        },
+        {
+          "id": "431013",
+          "sampleCount": 844
+        },
+        {
+          "id": "431026",
+          "sampleCount": 133
+        },
+        {
+          "id": "431044",
+          "sampleCount": 105
+        },
+        {
+          "id": "431028",
+          "sampleCount": 19
+        },
+        {
+          "id": "431023",
+          "sampleCount": 18
+        },
+        {
+          "id": "431015",
+          "sampleCount": 173
+        },
+        {
+          "id": "431055",
+          "sampleCount": 21
+        },
+        {
+          "id": "431002",
+          "sampleCount": 78
+        },
+        {
+          "id": "431022",
+          "sampleCount": 317
+        },
+        {
+          "id": "431000",
+          "sampleCount": 239
+        },
+        {
+          "id": "431011",
+          "sampleCount": 548
+        },
+        {
+          "id": "431009",
+          "sampleCount": 657
+        }
+      ]
+    },
+    {
+      "rankId": "GRANDMASTER_PLUS",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER,GRANDMASTER&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "2cd0dd924110827f16b32b1e07a19ce8b7a9e032d0f021117e97b5c40d9cb643",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409220871,
+      "games": 2776.0,
+      "compositions": [
+        {
+          "id": "431062",
+          "sampleCount": 5
+        },
+        {
+          "id": "431003",
+          "sampleCount": 6
+        },
+        {
+          "id": "431047",
+          "sampleCount": 7
+        },
+        {
+          "id": "431029",
+          "sampleCount": 4
+        },
+        {
+          "id": "431048",
+          "sampleCount": 4
+        },
+        {
+          "id": "431001",
+          "sampleCount": 31
+        },
+        {
+          "id": "431002",
+          "sampleCount": 22
+        },
+        {
+          "id": "431000",
+          "sampleCount": 57
+        },
+        {
+          "id": "431005",
+          "sampleCount": 166
+        },
+        {
+          "id": "431045",
+          "sampleCount": 6
+        },
+        {
+          "id": "431010",
+          "sampleCount": 148
+        },
+        {
+          "id": "431009",
+          "sampleCount": 144
+        },
+        {
+          "id": "431011",
+          "sampleCount": 148
+        },
+        {
+          "id": "431026",
+          "sampleCount": 43
+        },
+        {
+          "id": "431044",
+          "sampleCount": 44
+        },
+        {
+          "id": "431055",
+          "sampleCount": 4
+        },
+        {
+          "id": "431021",
+          "sampleCount": 52
+        },
+        {
+          "id": "431013",
+          "sampleCount": 208
+        }
+      ]
+    },
+    {
+      "rankId": "CHALLENGER",
+      "setId": "TFTSet19",
+      "revision": "431",
+      "sourceUrl": "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=CHALLENGER&permit_filter_adjustment=false&cluster_id=431",
+      "responseSha256": "367b560c28aebc354c0e64b26aefdd952826b04d83e72f81ff1a2b7c9d7ca62e",
+      "resolvedPatch": "19.2",
+      "updatedEpochMs": 1797409242300,
+      "games": 760.0,
+      "compositions": [
+        {
+          "id": "431054",
+          "sampleCount": 1
+        },
+        {
+          "id": "431061",
+          "sampleCount": 2
+        },
+        {
+          "id": "431047",
+          "sampleCount": 5
+        },
+        {
+          "id": "431045",
+          "sampleCount": 2
+        },
+        {
+          "id": "431001",
+          "sampleCount": 13
+        },
+        {
+          "id": "431044",
+          "sampleCount": 21
+        },
+        {
+          "id": "431018",
+          "sampleCount": 3
+        },
+        {
+          "id": "431020",
+          "sampleCount": 7
+        },
+        {
+          "id": "431021",
+          "sampleCount": 15
+        },
+        {
+          "id": "431013",
+          "sampleCount": 48
+        },
+        {
+          "id": "431009",
+          "sampleCount": 42
+        },
+        {
+          "id": "431019",
+          "sampleCount": 11
+        },
+        {
+          "id": "431032",
+          "sampleCount": 9
+        },
+        {
+          "id": "431050",
+          "sampleCount": 1
+        },
+        {
+          "id": "431060",
+          "sampleCount": 1
+        },
+        {
+          "id": "431048",
+          "sampleCount": 1
+        },
+        {
+          "id": "431011",
+          "sampleCount": 36
+        },
+        {
+          "id": "431017",
+          "sampleCount": 4
+        }
+      ]
+    }
+  ],
+  "catalogBinding": "JP_REALM_STANDARD_ROSTER"
+}

@@ -35,6 +35,8 @@ $oldAvailable = Get-TftPublishedDataInputs $baseline
 Assert-TftSetPatchAlignment -SetId $old.version.setId -Patch $old.version.patch
 Assert-TftSetPatchAlignment -SetId $oldAvailable.version.setId -Patch $oldAvailable.version.patch
 $set = [string]$catalog.set.id; $patch = [string]$catalog.set.tftPatch
+$independentRoster = -not (Test-TftRiotDataDragonPin $set $patch $report.dataDragonVersion)
+if ($independentRoster -and ($RiotOnlyCatalog -or -not $RankedRehearsalSnapshotPath)) { throw 'RIOT_ROSTER_REQUIRES_PATCHED_RANKS' }
 if ($old.version.id -cne $old.index.latestVersionId -or $old.version.releaseState -cne 'STABLE' -or
     $old.version.validationStatus -cne 'PASS' -or $old.version.sourceAlignment -cne 'VERIFIED' -or
     (Compare-TftReleaseChronology $old.version.setId $old.version.patch $set $patch) -ge 0) { throw 'The verified stable release must be older than the candidate.' }
@@ -83,7 +85,8 @@ $profile = 'RIOT_DATA_DRAGON_CATALOG_FIRST_V1'
 $sources = @(foreach ($pair in $report.sources.GetEnumerator()) {
     $claims = if ($pair.Key -ceq $modeUrl) {
         [ordered]@{ mode=$report.verifiedMode; version=$report.dataDragonVersion; sourceUpdatedAtUtc=$catalogTime }
-    } elseif ($pair.Key -ceq $patchUrl) { [ordered]@{ patch=$report.patch } } else { [ordered]@{} }
+    } elseif ($pair.Key -ceq $patchUrl) { [ordered]@{ patch=$report.patch } }
+    elseif ($pair.Value.Contains('nativeClaims')) { $pair.Value.nativeClaims } else { [ordered]@{} }
     [ordered]@{ sourceUrl=$pair.Key; responseHash=$pair.Value.sha256OfUtf8Text; fetchedAt=$pair.Value.fetchedAtUtc;
         hashBasis='source-response'; verdict='VERIFIED'; nativeClaims=$claims }
 })
@@ -121,7 +124,7 @@ if ($RankedRehearsalSnapshotPath) {
         throw 'The candidate would replace newer ranked statistics for this set, patch and revision.'
     }
     $snapshot['catalogSourceTimestampUtc'] = $catalogTime
-    $rankNativeRequired = $RequireNativeRankPatch -or $old.version.setId -ceq $set -or
+    $rankNativeRequired = $independentRoster -or $RequireNativeRankPatch -or $old.version.setId -ceq $set -or
         ($oldAvailable.version.setId -ceq $set -and $oldAvailable.version.patch -cne $patch)
     $rankObject = $snapshot | ConvertTo-Json -Depth 40 | ConvertFrom-Json
     Assert-TftRiotRankProofs -Snapshot $rankObject -Patch $patch -Proofs @($proof.ranks) -RequireNativePatch:$rankNativeRequired
@@ -138,10 +141,31 @@ $source = Join-Path $rootStage 'source'; $site = Join-Path $rootStage 'site'; $m
 New-Item -ItemType Directory -Path $metadata | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $source 'tft') | Out-Null
 Add-TftVerifiedRiotShopTiers -Catalog $catalog -Report $report -CandidateDirectory $candidate
+if ($independentRoster) {
+    $manifest['catalogBinding'] = 'JP_REALM_STANDARD_ROSTER'
+    $catalog.systemData.referenceTables = @()
+    foreach ($unit in $catalog.champions) { $unit.PSObject.Properties.Remove('unlockCondition') }
+    foreach ($augment in $catalog.augments) { $augment.descriptionJa = '' }
+}
+if ($RankedRehearsalSnapshotPath -and $proof.PSObject.Properties['tooltipSha256']) {
+    . (Join-Path $PSScriptRoot 'metatft-tooltip-reference.ps1')
+    $lookupFile = "$rankedPath.tooltip-source.json"
+    if ((Get-FileHash -LiteralPath $lookupFile).Hash -ne $proof.tooltipSha256) { throw 'TOOLTIP_SOURCE_HASH_MISMATCH' }
+    try {
+        $lookup = Get-Content -Raw -LiteralPath $lookupFile | ConvertFrom-Json
+        $counts = Add-MetaTftTooltipReferences -Catalog $catalog -Lookup $lookup
+        if ($counts.champions -or $counts.items) {
+            $catalog.sources.metaTftTooltipReference | Add-Member NoteProperty sha256 $proof.tooltipSha256
+            Write-Output "Reference descriptions: units=$($counts.champions) items=$($counts.items)"
+        }
+    } catch { Write-Warning "Optional MetaTFT reference skipped: $($_.Exception.Message)" }
+}
 $catalog.systemData.referenceTables = @($catalog.systemData.referenceTables) + @(
     Get-RiotItemPatchReference -RepositoryRoot $root -SetId $set -Patch $patch -Items $catalog.items
-    Get-TftVerifiedRiotRoundReference -Catalog $catalog -Report $report -CandidateDirectory $candidate
-    Get-TftVerifiedRiotPrismaticQuestReference -RepositoryRoot $root -Catalog $catalog -Report $report -CandidateDirectory $candidate
+    if (-not $independentRoster) {
+        Get-TftVerifiedRiotRoundReference -Catalog $catalog -Report $report -CandidateDirectory $candidate
+        Get-TftVerifiedRiotPrismaticQuestReference -RepositoryRoot $root -Catalog $catalog -Report $report -CandidateDirectory $candidate
+    }
 )
 Assert-ReferenceTables @($catalog.systemData.referenceTables) $set $patch
 [IO.File]::WriteAllText((Join-Path $source 'tft/tft_catalog.json'), ($catalog | ConvertTo-Json -Depth 30 -Compress))

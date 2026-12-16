@@ -32,17 +32,25 @@ function Assert-TftRiotCatalogFirstEvidence([object]$Catalog, [object]$Snapshot,
         if (-not $Snapshot.PSObject.Properties['compositionRanks'] -or -not $Manifest.PSObject.Properties['rankProofs']) {
             throw 'RIOT_CATALOG_FIRST_RANK_EVIDENCE_MISSING'
         }
-        Assert-TftRiotRankProofs -Snapshot $Snapshot -Patch $set.tftPatch -Proofs @($Manifest.rankProofs)
     } elseif ($Snapshot.compositions.Count -ne 0 -or $Snapshot.PSObject.Properties['compositionRanks'] -or
         $Snapshot.PSObject.Properties['catalogStatistics'] -or [int64]$Snapshot.statsUpdatedEpochMs -ne 0) {
         throw 'RIOT_CATALOG_FIRST_INVALID_STATE'
     }
     $pin = [string]$set.dataDragonVersion
-    if (-not (Test-TftRiotDataDragonPin -SetId $set.id -Patch $set.tftPatch -Pin $pin)) {
-        throw 'RIOT_CATALOG_FIRST_PATCH_PIN_MISMATCH'
+    $independentRoster = -not (Test-TftRiotDataDragonPin -SetId $set.id -Patch $set.tftPatch -Pin $pin)
+    if ($independentRoster) {
+        if ($riotOnly -or -not $hasRankedStatistics -or -not $Manifest.PSObject.Properties['catalogBinding'] -or
+            $Manifest.catalogBinding -cne 'JP_REALM_STANDARD_ROSTER') { throw 'RIOT_CATALOG_FIRST_PATCH_PIN_MISMATCH' }
+    }
+    if ($hasRankedStatistics) {
+        Assert-TftRiotRankProofs -Snapshot $Snapshot -Patch $set.tftPatch -Proofs @($Manifest.rankProofs) -RequireNativePatch:$independentRoster
     }
     $base = "https://ddragon.leagueoflegends.com/cdn/$pin"
     $requiredUrls = @("$base/data/ja_JP/tft-stage-round-data.json")
+    if ($independentRoster) {
+        $versionsUrl = 'https://ddragon.leagueoflegends.com/api/versions.json'
+        $requiredUrls += @($realmUrl,$versionsUrl)
+    }
     foreach ($locale in @('ja_JP','en_US')) {
         foreach ($kind in @('champion','trait','item','augments','unlockable')) {
             $requiredUrls += "$base/data/$locale/tft-$kind.json"
@@ -55,6 +63,11 @@ function Assert-TftRiotCatalogFirstEvidence([object]$Catalog, [object]$Snapshot,
         $rows = @($Manifest.sources | Where-Object sourceUrl -CEQ $url)
         if ($rows.Count -ne 1 -or $rows[0].hashBasis -cne 'source-response' -or $rows[0].responseHash -cnotmatch '^[a-f0-9]{64}$' -or
             $rows[0].verdict -cne 'VERIFIED') { throw "RIOT_CATALOG_FIRST_SOURCE_UNVERIFIED: $url" }
+    }
+    if ($independentRoster) {
+        $realm = @($Manifest.sources | Where-Object sourceUrl -CEQ $realmUrl)[0].nativeClaims
+        $listed = @($Manifest.sources | Where-Object sourceUrl -CEQ $versionsUrl)[0].nativeClaims.listedVersion
+        if ((Get-TftVerifiedRosterPin $realm @($listed)) -cne $pin) { throw 'RIOT_CATALOG_FIRST_REALM_UNVERIFIED' }
     }
     $mode = @($Manifest.sources | Where-Object sourceUrl -CEQ "$base/data/ja_JP/tft-stage-round-data.json")[0].nativeClaims
     if ($riotOnly) {

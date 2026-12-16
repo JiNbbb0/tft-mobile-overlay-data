@@ -8,6 +8,7 @@ if ([bool]$VerifiedRetentionSite -ne [bool]$VerifiedRetentionSource) { throw 'A 
 # rebuilding the same synthetic fixtures every 15 minutes.
 $tests = @(
     'test-team-planner-contract.ps1',
+    'test-metatft-tooltip-reference.ps1',
     'test-composition-condition-contract.ps1',
     'test-reference-table-contract.ps1',
     'test-riot-item-patch-reference.ps1',

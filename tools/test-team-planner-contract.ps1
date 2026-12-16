@@ -28,4 +28,21 @@ $snapshot.setId = 'TFTSet19'
 Reject { Assert-TftTeamPlannerCodes $snapshot }
 Assert-TftTeamPlannerCodes ([pscustomobject]@{setId='TFTSet19';compositions=@()})
 Assert-TftTeamPlannerCodes ([pscustomobject]@{setId='TFTSet19';compositions=$null})
-Write-Output 'Team planner contract PASS: golden/duplicates, exact IDs, missing set/IDs, ambiguity, overflow, validation.'
+$web = [pscustomobject]@{
+    _metadata = [pscustomobject]@{ set='TFTSet19'; patch='pbe' }
+    units = @(
+        [pscustomobject]@{ apiName='ExactJax'; code='407'; codeValue=1031 },
+        [pscustomobject]@{ apiName='ExactHelper'; code='408'; codeValue=1032 }
+    )
+}
+$webIndex = New-MetaTftTeamPlannerIndex -Lookup $web -SetId TFTSet19 -ChampionIds @('ExactJax')
+Check ($webIndex.Count -eq 1) 'MetaTFT planner used a non-catalog unit'
+Check ((Get-TftTeamPlannerCode -SetId TFTSet19 -UnitIds @('ExactJax') -Index $webIndex) -ceq ('02407' + ('000' * 9) + 'TFTSet19')) 'MetaTFT web copy wire code differs'
+Check ((Get-TftTeamPlannerCode -SetId TFTSet19 -UnitIds @('exactjax') -Index $webIndex) -ceq '') 'Case-insensitive ID accepted'
+Reject { New-MetaTftTeamPlannerIndex -Lookup $web -SetId TFTSet18 -ChampionIds @('ExactJax') }
+$web.units[0].codeValue = 999
+Reject { New-MetaTftTeamPlannerIndex -Lookup $web -SetId TFTSet19 -ChampionIds @('ExactJax') }
+$web.units[0].codeValue = 1031
+$web.units += [pscustomobject]@{ apiName='ExactJax'; code='408' }
+Reject { New-MetaTftTeamPlannerIndex -Lookup $web -SetId TFTSet19 -ChampionIds @('ExactJax') }
+Write-Output 'Team planner contract PASS: CommunityDragon and MetaTFT golden codes, exact IDs, wrong set, conflicting slots, overflow.'

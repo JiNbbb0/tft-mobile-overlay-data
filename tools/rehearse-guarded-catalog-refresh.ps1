@@ -42,6 +42,16 @@ if ((Compare-TftReleaseChronology $stable.version.setId $stable.version.patch $S
 }
 $versions = (Invoke-WebRequest -Uri 'https://ddragon.leagueoflegends.com/api/versions.json' -TimeoutSec 20).Content | ConvertFrom-Json
 $pins = @(Get-TftRiotCatalogPins -SetId $SetId -Patch $patch -Versions $versions)
+$independentRoster = -not $pins.Count
+if ($independentRoster) {
+    if ($RiotOnlyCatalog) {
+        Write-Output 'CATALOG_FIRST_REHEARSAL_RESULT=KEEP_VERIFIED'
+        Write-Output "CATALOG_FIRST_REHEARSAL_SITE=$baseline"
+        return
+    }
+    $realm = (Invoke-WebRequest -Uri 'https://ddragon.leagueoflegends.com/realms/jp.json' -TimeoutSec 20 -MaximumRedirection 0).Content | ConvertFrom-Json
+    $pins = @(Get-TftVerifiedRosterPin $realm $versions)
+}
 if ($RiotOnlyCatalog) {
     if ($available.version.setId -ceq $SetId -and $available.version.patch -ceq $patch -and
         [string]$available.version.revision -cne '0') {
@@ -74,7 +84,7 @@ if ($ReuseCandidateDirectory) {
     # must prove the set even when an upcoming set is unnamed here.
     $nameJa, $nameEn = if ($SetId -ceq 'TFTSet19') { 'プリズムツアー', 'Prismatic Tour' } else { "セット $setNumber", "Set $setNumber" }
     $built = @(& (Join-Path $PSScriptRoot 'build-riot-catalog-candidate.ps1') -SetId $SetId -Patch $patch `
-        -DataDragonVersion $pin -SetNameJa $nameJa -SetNameEn $nameEn -DownloadImages -ReuseVerifiedSiteImagesFrom $baseline)
+        -DataDragonVersion $pin -SetNameJa $nameJa -SetNameEn $nameEn -DownloadImages -ReuseVerifiedSiteImagesFrom $baseline -IndependentRoster:$independentRoster)
     $built | Write-Output
     $candidate = [string]($built | Select-Object -Last 1)
     $candidatePrefix = (Join-Path $root 'build/riot-catalog-candidates') + [IO.Path]::DirectorySeparatorChar
@@ -96,6 +106,12 @@ try {
         -ForCatalogFirstRehearsal -OutputPath $snapshotPath
 } catch {
     if ($_.Exception.Message -cnotmatch '^RIOT_RANK_(PATCH_(UNVERIFIED|MISMATCH|ENVELOPE_MISMATCH)|MIXED_HOTFIX)$') { throw }
+    if ($independentRoster) {
+        Write-Warning 'Rank patch not verified; retaining the last verified release.'
+        Write-Output 'CATALOG_FIRST_REHEARSAL_RESULT=KEEP_VERIFIED'
+        Write-Output "CATALOG_FIRST_REHEARSAL_SITE=$baseline"
+        return
+    }
     Write-Warning 'Rank patch identity is absent or inconsistent; use only the verified current catalog.'
     $snapshotPath = ''
 }

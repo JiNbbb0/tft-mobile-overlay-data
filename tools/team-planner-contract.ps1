@@ -23,6 +23,37 @@ function New-TftTeamPlannerIndex {
     return ,$index
 }
 
+# This is the lookup used by MetaTFT's public Copy Team Code button. Use only
+# exact current-catalog IDs and the set-scoped wire slots, not patch-bound text or stats.
+function New-MetaTftTeamPlannerIndex {
+    param([Parameter(Mandatory)]$Lookup, [Parameter(Mandatory)][string]$SetId,
+        [Parameter(Mandatory)][string[]]$ChampionIds)
+    $meta = $Lookup.PSObject.Properties['_metadata']
+    if ($SetId -cnotmatch '^TFTSet[0-9]+$' -or -not $meta -or -not $meta.Value -or
+        -not $meta.Value.PSObject.Properties['set'] -or [string]$meta.Value.set -cne $SetId -or
+        -not $Lookup.PSObject.Properties['units'] -or $Lookup.units -isnot [array]) {
+        throw 'MetaTFT planner lookup does not prove the current set'
+    }
+    $index = [Collections.Generic.Dictionary[string,int]]::new([StringComparer]::Ordinal)
+    $eligible = [Collections.Generic.HashSet[string]]::new($ChampionIds, [StringComparer]::Ordinal)
+    foreach ($row in $Lookup.units) {
+        if (-not $row -or -not $row.PSObject.Properties['apiName'] -or -not $row.PSObject.Properties['code']) { continue }
+        $id = [string]$row.apiName
+        if (-not $eligible.Contains($id) -or [string]::IsNullOrWhiteSpace([string]$row.code)) { continue }
+        if ($row.code -isnot [string] -or $row.code -cnotmatch '^[0-9A-Fa-f]{3}$' -or $row.code -ceq '000') {
+            throw 'Invalid MetaTFT planner slot'
+        }
+        $value = [Convert]::ToInt32($row.code, 16)
+        $numeric = $row.PSObject.Properties['codeValue']
+        if ($numeric -and (($numeric.Value -isnot [int]) -and ($numeric.Value -isnot [long]) -or $numeric.Value -ne $value)) {
+            throw 'Inconsistent MetaTFT planner slot'
+        }
+        if ($index.ContainsKey($id) -and $index[$id] -ne $value) { throw 'Ambiguous MetaTFT planner champion identity' }
+        $index[$id] = $value
+    }
+    return ,$index
+}
+
 function Get-TftTeamPlannerCode {
     param([Parameter(Mandatory)][string]$SetId, [AllowEmptyCollection()][string[]]$UnitIds,
         [Parameter(Mandatory)]$Index)

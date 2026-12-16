@@ -30,6 +30,8 @@ Assert-Equal $false (Test-TftRiotDataDragonPin TFTSet19 '19.2' '16.24.1') 'Must 
 Assert-Equal $true (Test-TftRiotDataDragonPin TFTSet20 '20.1' '20.1.2') 'Future documented patch version is supported.'
 $realm = [pscustomobject]@{ l='ja_JP'; v='16.24.1'; dd='16.24.1'; cdn='https://ddragon.leagueoflegends.com/cdn' }
 Assert-Equal '16.24.1' (Get-TftOfficialJpRealmPin $realm) 'Consistent current JP realm pin.'
+Assert-Equal '16.24.1' (Get-TftVerifiedRosterPin $realm @('16.24.1','16.23.1')) 'Listed JP roster.'
+Assert-Rejected { Get-TftVerifiedRosterPin $realm @('16.23.1') } 'RIOT_CATALOG_FIRST_REALM_UNLISTED'
 $realm.dd = '16.23.1'
 Assert-Rejected { Get-TftOfficialJpRealmPin $realm } 'RIOT_CATALOG_FIRST_REALM_UNVERIFIED'
 $realm.dd = $realm.v

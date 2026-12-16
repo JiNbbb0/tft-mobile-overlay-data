@@ -91,6 +91,13 @@ function Get-TftOfficialJpRealmPin([object]$Realm) {
     return [string]$Realm.v
 }
 
+function Get-TftVerifiedRosterPin([object]$Realm, [string[]]$Versions) {
+    # Identifies the current JP export only, never the TFT statistics patch.
+    $pin = Get-TftOfficialJpRealmPin $Realm
+    if ($pin -cnotin $Versions) { throw 'RIOT_CATALOG_FIRST_REALM_UNLISTED' }
+    return $pin
+}
+
 function Get-TftRiotCatalogOnlySet([string]$RiotPatch, [string]$VerifiedClusterSet) {
     if ($RiotPatch -cnotmatch '^(?<major>[0-9]+)\.[0-9]+$') { return '' }
     $officialNumber = [int]$Matches.major

@@ -73,6 +73,11 @@ $temporary = "$output.pending"
 [IO.File]::Move($temporary, $output, $true)
 if ($ForCatalogFirstRehearsal) {
     $evidence = [ordered]@{ snapshotSha256=(Get-FileHash -LiteralPath $output).Hash.ToLowerInvariant(); ranks=$rankProofs }
+    $lookupUrl = "https://data.metatft.com/lookups/$($catalog.set.id)_latest_ja_jp.json"
+    if ($responses.ContainsKey($lookupUrl)) {
+        [IO.File]::WriteAllText("$output.tooltip-source.json", [string]$responses[$lookupUrl])
+        $evidence['tooltipSha256'] = (Get-FileHash -LiteralPath "$output.tooltip-source.json").Hash.ToLowerInvariant()
+    }
     [IO.File]::WriteAllText("$output.rank-evidence.json", ($evidence | ConvertTo-Json -Depth 10 -Compress))
 }
 Write-Output "Rank generation PASS: Ranks=$($registry.ranks.Count) UniqueRequests=$($responses.Count) Bytes=$([Text.Encoding]::UTF8.GetByteCount($json))"

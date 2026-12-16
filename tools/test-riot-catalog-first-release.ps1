@@ -29,6 +29,16 @@ if ([string]$snapshot.clusterId -ceq '0') {
     Assert-Rejected { Resolve-TftReleaseContract -Catalog $catalog -Snapshot $snapshot -SourceManifest $manifest | Out-Null } 'RIOT_CATALOG_FIRST_NO_CLUSTER_IDENTITY'
     $manifest.PSObject.Properties.Remove('rankProofs')
 }
+if ($manifest.PSObject.Properties['catalogBinding'] -and $manifest.catalogBinding -ceq 'JP_REALM_STANDARD_ROSTER') {
+    $versions = @($manifest.sources | Where-Object sourceUrl -CEQ 'https://ddragon.leagueoflegends.com/api/versions.json')[0]
+    $saved = $versions.nativeClaims.listedVersion
+    $versions.nativeClaims.listedVersion = '0.0.0'
+    Assert-Rejected { Resolve-TftReleaseContract -Catalog $catalog -Snapshot $snapshot -SourceManifest $manifest | Out-Null } 'RIOT_CATALOG_FIRST_REALM_UNLISTED'
+    $versions.nativeClaims.listedVersion = $saved
+    $manifest.catalogBinding = 'UNVERIFIED'
+    Assert-Rejected { Resolve-TftReleaseContract -Catalog $catalog -Snapshot $snapshot -SourceManifest $manifest | Out-Null } 'RIOT_CATALOG_FIRST_PATCH_PIN_MISMATCH'
+    $manifest.catalogBinding = 'JP_REALM_STANDARD_ROSTER'
+}
 $originalReadiness = $snapshot.readiness
 $originalTime = $snapshot.catalogSourceTimestampUtc
 $snapshot.catalogSourceTimestampUtc = [DateTimeOffset]::UtcNow.ToString('o')

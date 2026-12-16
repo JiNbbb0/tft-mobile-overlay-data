@@ -8,6 +8,7 @@ param(
     [string]$ReuseVerifiedImagesFrom,
     [string]$ReuseVerifiedSiteImagesFrom,
     [ValidateRange(1,6)][int]$ImageParallelism = 4,
+    [switch]$IndependentRoster,
     [switch]$DownloadImages
 )
 
@@ -22,7 +23,7 @@ Set-StrictMode -Version Latest
 Assert-TftSetPatchAlignment -SetId $SetId -Patch $Patch
 $setNumber = [int]($SetId -replace '^TFTSet', '')
 if ($setNumber -lt 19 -or $DataDragonVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Unsupported Riot export contract' }
-if (-not (Test-TftRiotDataDragonPin -SetId $SetId -Patch $Patch -Pin $DataDragonVersion)) {
+if (-not $IndependentRoster -and -not (Test-TftRiotDataDragonPin -SetId $SetId -Patch $Patch -Pin $DataDragonVersion)) {
     throw 'Data Dragon does not identify the selected TFT patch; no unproven fallback is allowed.'
 }
 if ($ReuseVerifiedSiteImagesFrom -and (-not $DownloadImages -or $ResumeCandidateDirectory -or $ReuseVerifiedImagesFrom)) {
@@ -49,6 +50,15 @@ function Get-TftRiotSource([string]$Url) {
     return $text
 }
 
+if ($IndependentRoster) {
+    $realmUrl = 'https://ddragon.leagueoflegends.com/realms/jp.json'
+    $versionsUrl = 'https://ddragon.leagueoflegends.com/api/versions.json'
+    $realm = (Get-TftRiotSource $realmUrl) | ConvertFrom-Json
+    $versions = (Get-TftRiotSource $versionsUrl) | ConvertFrom-Json
+    if ((Get-TftVerifiedRosterPin $realm $versions) -cne $DataDragonVersion) { throw 'RIOT_ROSTER_PIN_CHANGED' }
+    $seenSources[$realmUrl]['nativeClaims'] = @{ v=$realm.v; dd=$realm.dd; l=$realm.l; cdn=$realm.cdn }
+    $seenSources[$versionsUrl]['nativeClaims'] = @{ listedVersion=$DataDragonVersion }
+}
 $patchDocument = Get-TftRiotSource $patchUrl
 if ($patchDocument -notmatch ('teamfight-tactics-patch-' + [regex]::Escape($Patch.Replace('.', '-')))) { throw 'Official patch evidence missing' }
 $modes = (Get-TftRiotSource "$base/data/ja_JP/tft-stage-round-data.json") | ConvertFrom-Json -AsHashtable
@@ -182,8 +192,9 @@ if ($ReuseVerifiedImagesFrom) {
 }
 $siteImageCache = if ($ReuseVerifiedSiteImagesFrom) {
     Get-TftPublishedRiotImageCache -SiteDirectory $ReuseVerifiedSiteImagesFrom -SetId $SetId -Patch $Patch `
-        -Version $DataDragonVersion -CurrentSources $seenSources
+        -Version $DataDragonVersion -CurrentSources $seenSources -IndependentRoster:$IndependentRoster -CurrentGroups $catalogGroups
 } else { [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal) }
+if ($ReuseVerifiedSiteImagesFrom) { Write-Output "Riot image cache: $($siteImageCache.Count) verified paths for $($images.Count) images" }
 $files = if ($DownloadImages) {
     @($images.GetEnumerator() | ForEach-Object -ThrottleLimit $ImageParallelism -Parallel {
         $request = $_

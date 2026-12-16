@@ -726,20 +726,38 @@ $canonicalChampionAliasResult = New-MetaTftCanonicalChampionAliasIndex `
     -CanonicalChampionIds $canonicalChampionMap `
     -MetaTftUnits @($metaTftLookup.units)
 $canonicalChampionAliasMap = $canonicalChampionAliasResult.aliases
-$plannerIndex = [Collections.Generic.Dictionary[string,int]]::new([StringComparer]::Ordinal)
-$plannerUrl = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'
-$plannerFailureKey = "TEAM_PLANNER_UNAVAILABLE|$($clusterInfo.tft_set)|$plannerUrl"
-if ($canonicalChampionMap.Count -gt 0 -and -not $ResponseCache.ContainsKey($plannerFailureKey)) {
-    try {
-        $plannerIndex = New-TftTeamPlannerIndex -Document (Get-Json -Url $plannerUrl -MaxTime 20) `
-            -SetId ([string]$clusterInfo.tft_set) -ChampionIds @($canonicalChampionMap.Keys)
-    } catch {
-        # This optional export feature must not block healthy statistics publication.
-        # Never reuse another set's planner IDs or invent aliases.
-        $ResponseCache[$plannerFailureKey] = $true
-        Write-Warning 'Team planner codes unavailable: current-set source could not be verified.'
+$plannerSetId = [string]$clusterInfo.tft_set
+$plannerCacheKey = "TEAM_PLANNER_INDEX|$plannerSetId|$Locale"
+if (-not $ResponseCache.ContainsKey($plannerCacheKey)) {
+    $resolvedIndex = [Collections.Generic.Dictionary[string,int]]::new([StringComparer]::Ordinal)
+    $resolvedUrl = ''
+    if ($canonicalChampionMap.Count -gt 0) {
+        $webPlannerUrl = "https://data.metatft.com/lookups/${plannerSetId}_latest_$Locale.json"
+        try {
+            $webPlannerLookup = if ($metaTftLookupUrl -ceq $webPlannerUrl) { $metaTftLookup }
+                else { Get-Json -Url $webPlannerUrl -MaxTime 20 }
+            $resolvedIndex = New-MetaTftTeamPlannerIndex -Lookup $webPlannerLookup `
+                -SetId $plannerSetId -ChampionIds @($canonicalChampionMap.Keys)
+            if ($resolvedIndex.Count -gt 0) { $resolvedUrl = $webPlannerUrl }
+        } catch {
+            Write-Warning 'MetaTFT planner lookup could not be verified for this set.'
+        }
+        if (-not $resolvedUrl) {
+            $fallbackPlannerUrl = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'
+            try {
+                $resolvedIndex = New-TftTeamPlannerIndex -Document (Get-Json -Url $fallbackPlannerUrl -MaxTime 20) `
+                    -SetId $plannerSetId -ChampionIds @($canonicalChampionMap.Keys)
+                if ($resolvedIndex.Count -gt 0) { $resolvedUrl = $fallbackPlannerUrl }
+            } catch {
+                Write-Warning 'Team planner codes unavailable: current-set source could not be verified.'
+            }
+        }
     }
+    # One validated lookup (including failure) per rank batch. Never combine ID spaces.
+    $ResponseCache[$plannerCacheKey] = @{ index=$resolvedIndex; url=$resolvedUrl }
 }
+$plannerIndex = $ResponseCache[$plannerCacheKey].index
+$plannerUrl = $ResponseCache[$plannerCacheKey].url
 Write-Output "MetaTFT champion identity aliases: $($canonicalChampionAliasMap.Count) exact asset aliases; $(@($canonicalChampionAliasResult.ambiguousIds).Count) ambiguous aliases rejected"
 $canonicalTraitMap = @{}
 foreach ($canonicalTrait in @($canonicalCatalog.traits)) {

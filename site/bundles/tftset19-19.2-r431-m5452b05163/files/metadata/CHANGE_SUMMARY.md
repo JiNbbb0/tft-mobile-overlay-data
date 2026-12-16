@@ -1,30 +1,30 @@
 # Change Summary
 
-- Generated: 2026-12-15T18:35:49Z
-- From: tftset19-19.1-r430-m5054200f41
-- To: TFTSet19 / patch 19.1 / revision 430
+- Generated: 2026-12-16T08:35:52Z
+- From: tftset19-19.2-r431-m1854dbe13f
+- To: TFTSet19 / patch 19.2 / revision 431
 
 | Category | Previous | Current | Added | Removed | Changed |
 |---|---:|---:|---:|---:|---:|
 | Champions | 94 | 94 | 0 | 0 | 0 |
 | Traits | 50 | 50 | 0 | 0 | 0 |
-| Items | 171 | 171 | 0 | 0 | 0 |
-| Augments | 345 | 345 | 0 | 0 | 0 |
-| Compositions | 18 | 18 | 0 | 0 | 18 |
+| Items | 170 | 170 | 0 | 0 | 0 |
+| Augments | 346 | 346 | 0 | 0 | 0 |
+| Compositions | 18 | 18 | 2 | 2 | 16 |
 | Images | 660 | 660 | - | - | 0 delta |
 
 - Tier changes: 0
 - Average-placement changes: 16
-- Missing names/descriptions/images: 0 / 315 / 0
+- Missing names/descriptions/images: 0 / 413 / 0
 ## Composition ranks
 
 | Rank | Previous | Current | Added | Removed | Changed |
 |---|---:|---:|---:|---:|---:|
 | CHALLENGER | 18 | 18 | 0 | 0 | 18 |
-| DIAMOND_PLUS | 18 | 18 | 0 | 0 | 18 |
+| DIAMOND_PLUS | 18 | 18 | 2 | 2 | 16 |
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |
-| GRANDMASTER_PLUS | 18 | 18 | 1 | 1 | 17 |
-| MASTER_PLUS | 18 | 18 | 0 | 0 | 18 |
-| PLATINUM_PLUS | 18 | 18 | 0 | 0 | 18 |
+| GRANDMASTER_PLUS | 18 | 18 | 2 | 2 | 16 |
+| MASTER_PLUS | 18 | 18 | 1 | 1 | 17 |
+| PLATINUM_PLUS | 18 | 18 | 1 | 1 | 17 |
 

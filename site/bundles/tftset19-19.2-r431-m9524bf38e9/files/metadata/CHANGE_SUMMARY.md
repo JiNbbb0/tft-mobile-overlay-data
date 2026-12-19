@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-19T22:36:55Z
-- From: tftset19-19.2-r431-m403921e16c
+- Generated: 2026-12-19T23:37:19Z
+- From: tftset19-19.2-r431-m67aabe7981
 - To: TFTSet19 / patch 19.2 / revision 431
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -14,7 +14,7 @@
 | Images | 660 | 660 | - | - | 0 delta |
 
 - Tier changes: 0
-- Average-placement changes: 18
+- Average-placement changes: 16
 - Missing names/descriptions/images: 0 / 413 / 0
 ## Composition ranks
 

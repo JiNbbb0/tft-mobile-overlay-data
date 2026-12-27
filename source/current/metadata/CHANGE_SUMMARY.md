@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-27T01:37:38Z
-- From: tftset19-19.2-r431-m7152ba4c07
+- Generated: 2026-12-27T01:52:15Z
+- From: tftset19-19.2-r431-m3c01a75a35
 - To: TFTSet19 / patch 19.2 / revision 431
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -20,7 +20,7 @@
 
 | Rank | Previous | Current | Added | Removed | Changed |
 |---|---:|---:|---:|---:|---:|
-| CHALLENGER | 18 | 18 | 0 | 0 | 18 |
+| CHALLENGER | 18 | 18 | 0 | 0 | 11 |
 | DIAMOND_PLUS | 18 | 18 | 0 | 0 | 18 |
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |

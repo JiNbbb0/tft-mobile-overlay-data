@@ -2,15 +2,56 @@
   "schemaVersion": 1,
   "latestVersionId": "tftset18-18.7-r426-m3e9dcabe33",
   "latestStableVersionId": "tftset18-18.7-r426-m3e9dcabe33",
-  "latestAvailableVersionId": "tftset19-19.2-r432-mfb9c3bf2a4",
-  "generatedAtUtc": "2026-12-29T08:52:49Z",
-  "sourceCheckedAtUtc": "2026-12-29T08:52:49Z",
-  "latestObservedSourceTimestampUtc": "2026-12-29T08:49:01Z",
+  "latestAvailableVersionId": "tftset19-19.2-r432-mbc94aeed1e",
+  "generatedAtUtc": "2026-12-29T09:06:56Z",
+  "sourceCheckedAtUtc": "2026-12-29T09:06:56Z",
+  "latestObservedSourceTimestampUtc": "2026-12-29T09:03:59Z",
   "freshnessPolicy": {
     "warningAfterSeconds": 21600,
     "criticalAfterSeconds": 86400
   },
   "versions": [
+    {
+      "id": "tftset19-19.2-r432-mbc94aeed1e",
+      "setId": "TFTSet19",
+      "setNumber": 19,
+      "setName": "プリズムツアー",
+      "patch": "19.2",
+      "revision": "432",
+      "updateKind": "META_UPDATE",
+      "generatedAtUtc": "2026-12-29T09:04:38Z",
+      "sourceTimestampUtc": "2026-12-29T09:03:59Z",
+      "metaFingerprint": "bc94aeed1e9b0be3bd5ee3489b171337c210bd1d066818437ad1c416c2aa47ce",
+      "manifestSha256": "d5942b7760a9b5ceaa8a59c5d607d0c9eb791432a984d42e78d469ad75fd93ca",
+      "sourceQueryHash": "c0e4b390a5c341bcc46bee92de396cb5d2f9f1f04010ffa156959875dce258fc",
+      "readiness": "META_COLLECTING",
+      "releaseState": "PARTIAL",
+      "validationStatus": "PARTIAL_PASS",
+      "sourceAlignment": "PARTIAL",
+      "validatedAtUtc": "2026-12-29T09:06:55Z",
+      "featureReadiness": {
+        "catalog": "READY",
+        "champions": "READY",
+        "traits": "READY",
+        "items": "READY",
+        "augments": "READY",
+        "compositions": "READY",
+        "boards": "READY",
+        "recommendedItems": "READY",
+        "compositionAugments": "COLLECTING"
+      },
+      "levelBoardReadiness": {
+        "lv4": "READY",
+        "lv5": "READY",
+        "lv6": "READY",
+        "lv7": "READY",
+        "lv8": "READY",
+        "lv9": "READY",
+        "lv10": "READY"
+      },
+      "manifestUrl": "bundles/tftset19-19.2-r432-mbc94aeed1e/manifest.json",
+      "hidden": false
+    },
     {
       "id": "tftset19-19.2-r432-mfb9c3bf2a4",
       "setId": "TFTSet19",
@@ -19,8 +60,6 @@
       "patch": "19.2",
       "revision": "432",
       "updateKind": "META_UPDATE",
-      "generatedAtUtc": "2026-12-29T08:49:45Z",
-      "sourceTimestampUtc": "2026-12-29T08:49:01Z",
       "metaFingerprint": "fb9c3bf2a47c73357a4d8ab4dcf5cbdac4967401cedddcf5a13d043efe0ab29e",
       "manifestSha256": "eb8016655ee9f7c1d8f8fb3334b1a4927df22165d336a67e3c12c147aac6e520",
       "sourceQueryHash": "b10a7ec3e76624ac2cf9c320d9d2804de4aa32f32d005456def38cab6a61112f",
@@ -50,7 +89,9 @@
         "lv10": "READY"
       },
       "manifestUrl": "bundles/tftset19-19.2-r432-mfb9c3bf2a4/manifest.json",
-      "hidden": false
+      "hidden": false,
+      "generatedAtUtc": "2026-12-29T08:49:45Z",
+      "sourceTimestampUtc": "2026-12-29T08:49:01Z"
     },
     {
       "id": "tftset19-19.2-r432-mf23a53e431",
@@ -133,47 +174,6 @@
       "hidden": false,
       "generatedAtUtc": "2026-12-29T07:49:28Z",
       "sourceTimestampUtc": "2026-12-29T07:48:56Z"
-    },
-    {
-      "id": "tftset19-19.2-r432-mbbf50a0480",
-      "setId": "TFTSet19",
-      "setNumber": 19,
-      "setName": "プリズムツアー",
-      "patch": "19.2",
-      "revision": "432",
-      "updateKind": "META_UPDATE",
-      "metaFingerprint": "bbf50a04804b263cb07aadd59739dda6d3ca6976fa0a13163047de3ed2eb30a8",
-      "manifestSha256": "019edba54f27098972e334f154a949777ceff2a5e3b30087cd37b2e3161d680e",
-      "sourceQueryHash": "339c3da4ca94cd5724b86833a9f450bb5d5f99275dc5967983ea0c89bbce6216",
-      "readiness": "META_COLLECTING",
-      "releaseState": "PARTIAL",
-      "validationStatus": "PARTIAL_PASS",
-      "sourceAlignment": "PARTIAL",
-      "validatedAtUtc": "2026-12-29T07:37:40Z",
-      "featureReadiness": {
-        "catalog": "READY",
-        "champions": "READY",
-        "traits": "READY",
-        "items": "READY",
-        "augments": "READY",
-        "compositions": "READY",
-        "boards": "READY",
-        "recommendedItems": "READY",
-        "compositionAugments": "COLLECTING"
-      },
-      "levelBoardReadiness": {
-        "lv4": "READY",
-        "lv5": "READY",
-        "lv6": "READY",
-        "lv7": "READY",
-        "lv8": "READY",
-        "lv9": "READY",
-        "lv10": "READY"
-      },
-      "manifestUrl": "bundles/tftset19-19.2-r432-mbbf50a0480/manifest.json",
-      "hidden": false,
-      "generatedAtUtc": "2026-12-29T07:34:42Z",
-      "sourceTimestampUtc": "2026-12-29T07:34:02Z"
     },
     {
       "id": "tftset18-18.7-r426-m3e9dcabe33",

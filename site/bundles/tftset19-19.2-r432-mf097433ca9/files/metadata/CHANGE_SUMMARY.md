@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-30T10:21:54Z
-- From: tftset19-19.2-r432-m176eeb4ecb
+- Generated: 2026-12-30T11:21:56Z
+- From: tftset19-19.2-r432-m9bf123a8fe
 - To: TFTSet19 / patch 19.2 / revision 432
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -14,7 +14,7 @@
 | Images | 660 | 660 | - | - | 0 delta |
 
 - Tier changes: 0
-- Average-placement changes: 14
+- Average-placement changes: 16
 - Missing names/descriptions/images: 0 / 413 / 0
 ## Composition ranks
 
@@ -25,6 +25,6 @@
 | EMERALD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GOLD_PLUS | 18 | 18 | 0 | 0 | 18 |
 | GRANDMASTER_PLUS | 18 | 18 | 0 | 0 | 18 |
-| MASTER_PLUS | 18 | 18 | 1 | 1 | 17 |
+| MASTER_PLUS | 18 | 18 | 0 | 0 | 18 |
 | PLATINUM_PLUS | 18 | 18 | 0 | 0 | 18 |
 

@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2026-12-31T18:51:20Z
-- From: tftset19-19.2-r432-m46ceda1950
+- Generated: 2026-12-31T19:52:02Z
+- From: tftset19-19.2-r432-m638711db58
 - To: TFTSet19 / patch 19.2 / revision 432
 
 | Category | Previous | Current | Added | Removed | Changed |

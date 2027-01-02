@@ -1,7 +1,7 @@
 # Change Summary
 
-- Generated: 2027-01-02T10:21:04Z
-- From: tftset19-19.2-r432-mdd32ef3833
+- Generated: 2027-01-02T11:21:55Z
+- From: tftset19-19.2-r432-m98c7776b56
 - To: TFTSet19 / patch 19.2 / revision 432
 
 | Category | Previous | Current | Added | Removed | Changed |
@@ -13,8 +13,8 @@
 | Compositions | 18 | 18 | 0 | 0 | 18 |
 | Images | 660 | 660 | - | - | 0 delta |
 
-- Tier changes: 0
-- Average-placement changes: 17
+- Tier changes: 1
+- Average-placement changes: 16
 - Missing names/descriptions/images: 0 / 413 / 0
 ## Composition ranks
 
